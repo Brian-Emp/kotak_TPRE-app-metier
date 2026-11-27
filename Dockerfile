@@ -1,12 +1,31 @@
-FROM php:8.3-fpm-bookworm 
+FROM php:8.3-fpm-bookworm AS php-base
 
 RUN apt-get update \
-    #Install dep php - dates/nombres en français et zip
     && apt-get install -y --no-install-recommends libicu-dev libzip-dev unzip \
-    && docker-php-ext-install intl pdo_mysql zip opcache \ 
-    # clean
+    && docker-php-ext-install intl pdo_mysql zip opcache \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /srv/app
+
+
+FROM php-base AS php
+
+ENV APP_ENV=prod
+
+COPY app/composer.json app/composer.lock app/symfony.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-progress
+
+COPY app/ ./
+RUN composer dump-autoload --no-dev --classmap-authoritative \
+    && mkdir -p var \
+    && chown -R www-data:www-data var
+
+USER www-data
+
+
+FROM caddy:2.10-alpine AS caddy
+
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY --from=php /srv/app/public /srv/app/public

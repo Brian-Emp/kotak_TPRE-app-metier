@@ -15,7 +15,9 @@ services:
       - php
 
   php:
-    build: .
+    build:
+      context: .
+      target: php-base
     restart: unless-stopped
     environment:
       DATABASE_URL: mysql://${MYSQL_MIGRATION_USER}:${MYSQL_MIGRATION_PASSWORD}@db:3306/${MYSQL_DATABASE}?serverVersion=8.4&charset=utf8mb4
