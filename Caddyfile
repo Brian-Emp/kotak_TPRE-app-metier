@@ -1,0 +1,5 @@
+{$KOTAK_DOMAIN} {
+	root * /srv/app/public
+	php_fastcgi php:9000
+	file_server
+}
