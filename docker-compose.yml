@@ -20,5 +20,17 @@ services:
     volumes:
       - ./app:/srv/app
 
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_USER: ${MYSQL_MIGRATION_USER}
+      MYSQL_PASSWORD: ${MYSQL_MIGRATION_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+
 volumes:
   caddy_data:
+  db_data:
