@@ -1,0 +1,24 @@
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      KOTAK_DOMAIN: ${KOTAK_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./app/public:/srv/app/public:ro
+      - caddy_data:/data
+    depends_on:
+      - php
+
+  php:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - ./app:/srv/app
+
+volumes:
+  caddy_data:
