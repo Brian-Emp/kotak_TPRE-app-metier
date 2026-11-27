@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+app/vendor
+app/var
+.DS_Store
