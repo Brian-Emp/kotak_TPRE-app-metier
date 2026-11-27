@@ -1,0 +1,11 @@
+services:
+  caddy:
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./app/public:/srv/app/public:ro
+
+  php:
+    build:
+      target: php-base
+    volumes:
+      - ./app:/srv/app
