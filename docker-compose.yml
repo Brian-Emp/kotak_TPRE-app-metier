@@ -17,6 +17,8 @@ services:
   php:
     build: .
     restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql://${MYSQL_MIGRATION_USER}:${MYSQL_MIGRATION_PASSWORD}@db:3306/${MYSQL_DATABASE}?serverVersion=8.4&charset=utf8mb4
     volumes:
       - ./app:/srv/app
 
