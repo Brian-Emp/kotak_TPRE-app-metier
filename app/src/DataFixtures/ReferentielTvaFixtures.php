@@ -46,6 +46,7 @@ class ReferentielTvaFixtures extends Fixture
             $categorie = new CategorieFiscale();
             $categorie->setLibelle($libelle);
             $manager->persist($categorie);
+            $this->addReference($libelle, $categorie);
             $categoriesParLibelle[$libelle] = $categorie;
         }
 
