@@ -4,6 +4,11 @@
 
 {% block body %}
     <h1>Organisations clientes</h1>
+    <a href="{{ path('app_editeur_nouvelle') }}">Nouvelle organisation</a>
+
+    {% for message in app.flashes('succes') %}
+        <p>{{ message }}</p>
+    {% endfor %}
     <table class="table">
         <thead>
             <tr>
