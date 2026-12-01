@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Kotak -- Organisations clientes{% endblock %}
+
+{% block body %}
+    <h1>Organisations clientes</h1>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Raison sociale</th>
+                <th>Identifiant</th>
+                <th>État</th>
+                <th>Ouverte le</th>
+                <th>Changer l'état</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for organisation in organisations %}
+                <tr>
+                    <td>{{ organisation.raisonSociale }}</td>
+                    <td>{{ organisation.identifiantClient }}</td>
+                    <td>{{ organisation.etat.value }}</td>
+                    <td>{{ organisation.ouverteLe|date('d/m/Y') }}</td>
+                    <td>
+                        <form method="POST" action="{{ path('app_editeur_etat', {id: organisation.id}) }}">
+                            {% if organisation.etat.value == 'active' %}
+                                <button type="submit">Suspendre</button>
+                            {% else %}
+                                <button type="submit">Réactiver</button>
+                            {% endif %}
+                            <input type="hidden" name="_token" value="{{ csrf_token('etat' ~ organisation.id) }}">
+                        </form></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+{% endblock %}
