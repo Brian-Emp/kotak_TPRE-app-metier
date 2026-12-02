@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Rayon;
+use App\Entity\Organisation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -16,28 +17,15 @@ class RayonRepository extends ServiceEntityRepository
         parent::__construct($registry, Rayon::class);
     }
 
-//    /**
-//     * @return Rayon[] Returns an array of Rayon objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('r')
-//            ->andWhere('r.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('r.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
-
-//    public function findOneBySomeField($value): ?Rayon
-//    {
-//        return $this->createQueryBuilder('r')
-//            ->andWhere('r.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+    public function findByOrganisation(Organisation $organisation): array
+    {
+        return $this->createQueryBuilder('r')
+            ->join('r.boutique', 'b')
+            ->andWhere('b.organisation = :organisation')
+            ->setParameter('organisation', $organisation)
+            ->orderBy('b.nom')
+            ->addOrderBy('r.libelle')
+            ->getQuery()
+            ->getResult();
+    }
 }

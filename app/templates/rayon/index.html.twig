@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rayons - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Rayons</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Boutique</th>
+                <th>Libellé</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for rayon in rayons %}
+            <tr>
+                <td>{{ rayon.boutique.nom }}</td>
+                <td>{{ rayon.libelle }}</td>
+                <td>
+                    <a href="{{ path('app_rayon_show', {id: rayon.id}) }}">Voir</a>
+                    <a href="{{ path('app_rayon_edit', {id: rayon.id}) }}">Modifier</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="3">Aucun rayon</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_rayon_new') }}">Nouveau rayon</a>
+{% endblock %}

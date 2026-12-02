@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ rayon.libelle }} - Kotak{% endblock %}
+
+{% block body %}
+    <h1>{{ rayon.libelle }}</h1>
+
+    <p>Boutique : {{ rayon.boutique.nom }}</p>
+
+    <a href="{{ path('app_rayon_index') }}">Retour à la liste</a>
+    <a href="{{ path('app_rayon_edit', {id: rayon.id}) }}">Modifier</a>
+{% endblock %}
