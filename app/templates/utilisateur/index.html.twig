@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+
+{% set libellesRoles = {
+    'ROLE_GERANTE': 'Gérante',
+    'ROLE_RESPONSABLE': 'Responsable',
+    'ROLE_CAISSIER': 'Caissier',
+    'ROLE_COMPTABLE': 'Comptable',
+} %}
+
+{% block title %}Utilisateurs - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Utilisateurs</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>Courriel</th>
+                <th>Rôle</th>
+                <th>Boutique</th>
+                <th>Actif</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for utilisateur in utilisateurs %}
+            <tr>
+                <td>{{ utilisateur.nom }}</td>
+                <td>{{ utilisateur.email }}</td>
+                <td>
+                    {% for role in utilisateur.roles|filter(r => r != 'ROLE_USER') %}
+                        {{ libellesRoles[role] ?? role }}
+                    {% endfor %}
+                </td>
+                <td>{{ utilisateur.boutique ? utilisateur.boutique.nom : '' }}</td>
+                <td>{{ utilisateur.actif ? 'Oui' : 'Non' }}</td>
+                <td>
+                    <a href="{{ path('app_utilisateur_show', {id: utilisateur.id}) }}">Voir</a>
+                    <a href="{{ path('app_utilisateur_edit', {id: utilisateur.id}) }}">Modifier</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="6">Aucun utilisateur</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_utilisateur_new') }}">Nouvel utilisateur</a>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvel utilisateur - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Nouvel utilisateur</h1>
+
+    {{ include('utilisateur/_form.html.twig') }}
+
+    <a href="{{ path('app_utilisateur_index') }}">Retour à la liste</a>
+{% endblock %}
