@@ -6,6 +6,7 @@ use App\Entity\Rayon;
 use App\Entity\Organisation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 
 /**
  * @extends ServiceEntityRepository<Rayon>
@@ -22,7 +23,7 @@ class RayonRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('r')
             ->join('r.boutique', 'b')
             ->andWhere('b.organisation = :organisation')
-            ->setParameter('organisation', $organisation)
+            ->setParameter('organisation', $organisation->getId(), UuidType::NAME)
             ->orderBy('b.nom')
             ->addOrderBy('r.libelle')
             ->getQuery()

@@ -13,11 +13,14 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Length;
 use App\Repository\BoutiqueRepository;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 
 class RayonType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $organisation = $options['organisation'];
+
         $builder
             ->add('libelle', TextType::class, [
                 'label' => 'Libellé',
@@ -32,7 +35,7 @@ class RayonType extends AbstractType
                 'label' => 'Boutique',
                 'query_builder' => fn(BoutiqueRepository $repository) => $repository->createQueryBuilder('b')
                     ->andWhere('b.organisation = :organisation')
-                    ->setParameter('organisation', $options['organisation'])
+                    ->setParameter('organisation', $organisation->getId(), UuidType::NAME)
                     ->orderBy('b.nom'),
             ]);
     }
