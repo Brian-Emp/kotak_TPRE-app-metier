@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier la boutique - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Modifier la boutique</h1>
+
+    {{ include('boutique/_form.html.twig') }}
+
+    <a href="{{ path('app_boutique_index') }}">Retour à la liste</a>
+{% endblock %}

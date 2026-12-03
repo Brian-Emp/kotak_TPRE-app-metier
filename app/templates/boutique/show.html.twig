@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ boutique.nom }} - Kotak{% endblock %}
+
+{% block body %}
+    <h1>{{ boutique.nom }}</h1>
+
+    <p>Adresse : {{ boutique.adresse }}</p>
+    <p>Seuil d'écart : {{ (boutique.seuilEcart / 100)|number_format(2, ',', ' ') }} €</p>
+
+    <a href="{{ path('app_boutique_index') }}">Retour à la liste</a>
+    <a href="{{ path('app_boutique_edit', {id: boutique.id}) }}">Modifier</a>
+{% endblock %}
