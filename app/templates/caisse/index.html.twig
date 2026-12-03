@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Caisses - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Caisses</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Boutique</th>
+                <th>Libellé</th>
+                <th>Active</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for caisse in caisses %}
+            <tr>
+                <td>{{ caisse.boutique.nom }}</td>
+                <td>{{ caisse.libelle }}</td>
+                <td>{{ caisse.actif ? 'Oui' : 'Non' }}</td>
+                <td>
+                    <a href="{{ path('app_caisse_show', {id: caisse.id}) }}">Voir</a>
+                    <a href="{{ path('app_caisse_edit', {id: caisse.id}) }}">Modifier</a>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="4">Aucune caisse</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_caisse_new') }}">Nouvelle caisse</a>
+{% endblock %}

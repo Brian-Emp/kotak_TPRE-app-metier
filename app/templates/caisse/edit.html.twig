@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier la caisse - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Modifier la caisse</h1>
+
+    {{ include('caisse/_form.html.twig') }}
+
+    <a href="{{ path('app_caisse_index') }}">Retour à la liste</a>
+{% endblock %}

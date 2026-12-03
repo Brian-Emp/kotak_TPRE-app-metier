@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ caisse.libelle }} - Kotak{% endblock %}
+
+{% block body %}
+    <h1>{{ caisse.libelle }}</h1>
+
+    <p>Boutique : {{ caisse.boutique.nom }}</p>
+    <p>Active : {{ caisse.actif ? 'Oui' : 'Non' }}</p>
+
+    <a href="{{ path('app_caisse_index') }}">Retour à la liste</a>
+    <a href="{{ path('app_caisse_edit', {id: caisse.id}) }}">Modifier</a>
+{% endblock %}

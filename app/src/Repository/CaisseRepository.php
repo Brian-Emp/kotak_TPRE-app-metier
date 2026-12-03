@@ -3,8 +3,10 @@
 namespace App\Repository;
 
 use App\Entity\Caisse;
+use App\Entity\Organisation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 
 /**
  * @extends ServiceEntityRepository<Caisse>
@@ -16,28 +18,15 @@ class CaisseRepository extends ServiceEntityRepository
         parent::__construct($registry, Caisse::class);
     }
 
-//    /**
-//     * @return Caisse[] Returns an array of Caisse objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('c')
-//            ->andWhere('c.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('c.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
-
-//    public function findOneBySomeField($value): ?Caisse
-//    {
-//        return $this->createQueryBuilder('c')
-//            ->andWhere('c.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+    public function findByOrganisation(Organisation $organisation): array
+    {
+        return $this->createQueryBuilder('c')
+            ->join('c.boutique', 'b')
+            ->andWhere('b.organisation = :organisation')
+            ->setParameter('organisation', $organisation->getId(), UuidType::NAME)
+            ->orderBy('b.nom')
+            ->addOrderBy('c.libelle')
+            ->getQuery()
+            ->getResult();
+    }
 }
