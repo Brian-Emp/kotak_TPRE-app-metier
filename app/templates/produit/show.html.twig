@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ produit.libelle }} - Kotak{% endblock %}
+
+{% block body %}
+    <h1>{{ produit.libelle }}</h1>
+
+    <p>Rayon : {{ produit.rayon.boutique.nom }} - {{ produit.rayon.libelle }}</p>
+    <p>Prix TTC : {{ (produit.prixTtc / 100)|number_format(2, ',', ' ') }} €</p>
+    <p>Catégorie fiscale : {{ produit.categorieFiscale.libelle }}</p>
+    <p>Actif : {{ produit.actif ? 'Oui' : 'Non' }}</p>
+
+    <a href="{{ path('app_produit_index') }}">Retour à la liste</a>
+    <a href="{{ path('app_produit_edit', {id: produit.id}) }}">Modifier</a>
+{% endblock %}

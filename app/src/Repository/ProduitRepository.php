@@ -3,8 +3,10 @@
 namespace App\Repository;
 
 use App\Entity\Produit;
+use App\Entity\Organisation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 
 /**
  * @extends ServiceEntityRepository<Produit>
@@ -16,28 +18,17 @@ class ProduitRepository extends ServiceEntityRepository
         parent::__construct($registry, Produit::class);
     }
 
-//    /**
-//     * @return Produit[] Returns an array of Produit objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('p')
-//            ->andWhere('p.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('p.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
-
-//    public function findOneBySomeField($value): ?Produit
-//    {
-//        return $this->createQueryBuilder('p')
-//            ->andWhere('p.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+    public function findByOrganisation(Organisation $organisation): array
+    {
+        return $this->createQueryBuilder('p')
+            ->join('p.rayon', 'r')
+            ->join('r.boutique', 'b')
+            ->andWhere('b.organisation = :organisation')
+            ->setParameter('organisation', $organisation->getId(), UuidType::NAME)
+            ->orderBy('b.nom')
+            ->addOrderBy('r.libelle')
+            ->addOrderBy('p.libelle')
+            ->getQuery()
+            ->getResult();
+    }
 }
