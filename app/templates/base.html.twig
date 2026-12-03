@@ -11,6 +11,23 @@
 
     </head>
     <body>
+        {% if app.user %}
+            <nav>
+                <a href="{{ path('app_accueil') }}">Accueil</a>
+                {% if is_granted('ROLE_GERANTE') %}
+                    <a href="{{ path('app_boutique_index') }}">Boutiques</a>
+                    <a href="{{ path('app_rayon_index') }}">Rayons</a>
+                    <a href="{{ path('app_caisse_index') }}">Caisses</a>
+                    <a href="{{ path('app_produit_index') }}">Produits</a>
+                    <a href="{{ path('app_utilisateur_index') }}">Utilisateurs</a>
+                {% endif %}
+                {% if is_granted('ROLE_EDITEUR') %}
+                    <a href="{{ path('app_editeur') }}">Organisations</a>
+                {% endif %}
+                <span>{{ app.user.nom }}</span>
+                <a href="{{ path('app_logout') }}">Se déconnecter</a>
+            </nav>
+        {% endif %}
         {% block body %}{% endblock %}
     </body>
 </html>
