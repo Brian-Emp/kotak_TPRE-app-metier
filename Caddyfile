@@ -1,5 +1,25 @@
 {$KOTAK_DOMAIN} {
 	root * /srv/app/public
+
+	# journal d'accès au format JSON sur la sortie standard (lu par docker compose logs)
+	log {
+		output stdout
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+		# aucune indication sur le logiciel du serveur
+		-Server
+		-X-Powered-By
+		-Via
+	}
+
 	php_fastcgi php:9000
 	file_server
 }
