@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Repository;
+
+use App\Entity\Caisse;
+use App\Entity\SessionCaisse;
+use App\Entity\Utilisateur;
+use App\Enum\EtatSession;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+
+/**
+ * @extends ServiceEntityRepository<SessionCaisse>
+ */
+class SessionCaisseRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, SessionCaisse::class);
+    }
+
+    public function findOuverteParCaisse(Caisse $caisse): ?SessionCaisse
+    {
+        return $this->createQueryBuilder('s')
+            ->andWhere('s.caisse = :caisse')
+            ->andWhere('s.etat = :etat')
+            ->setParameter('caisse', $caisse->getId(), UuidType::NAME)
+            ->setParameter('etat', EtatSession::Ouverte)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    public function findOuverteParUtilisateur(Utilisateur $utilisateur): ?SessionCaisse
+    {
+        return $this->createQueryBuilder('s')
+            ->andWhere('s.utilisateur = :utilisateur')
+            ->andWhere('s.etat = :etat')
+            ->setParameter('utilisateur', $utilisateur->getId(), UuidType::NAME)
+            ->setParameter('etat', EtatSession::Ouverte)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+}

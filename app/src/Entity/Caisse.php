@@ -26,6 +26,10 @@ class Caisse
     #[ORM\JoinColumn(nullable: false)]
     private ?Boutique $boutique = null;
 
+    // empreinte SHA-256 du jeton d'API, le jeton lui-même n'est jamais stocké
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $jetonApiHash = null;
+
     public function getId(): ?Uuid
     {
         return $this->id;
@@ -63,6 +67,18 @@ class Caisse
     public function setBoutique(?Boutique $boutique): static
     {
         $this->boutique = $boutique;
+
+        return $this;
+    }
+
+    public function getJetonApiHash(): ?string
+    {
+        return $this->jetonApiHash;
+    }
+
+    public function setJetonApiHash(?string $jetonApiHash): static
+    {
+        $this->jetonApiHash = $jetonApiHash;
 
         return $this;
     }
