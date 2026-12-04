@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Clôtures - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Clôtures</h1>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Boutique</th>
+                <th>Total TTC</th>
+                <th>Clôturée par</th>
+                <th>Clôturée le</th>
+                <th>Détail</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for journee in journees %}
+            <tr>
+                <td>{{ journee.date|date('d/m/Y') }}</td>
+                <td>{{ journee.boutique.nom }}</td>
+                <td>{{ (journee.totalTtc / 100)|number_format(2, ',', ' ') }} €</td>
+                <td>{{ journee.clotureePar.nom }}</td>
+                <td>{{ journee.clotureeLe|date('d/m/Y H\\hi') }}</td>
+                <td><a href="{{ path('app_cloture_detail', {id: journee.id}) }}">Voir</a></td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="6">Aucune journée clôturée</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

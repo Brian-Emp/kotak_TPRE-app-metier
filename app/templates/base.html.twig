@@ -19,6 +19,10 @@
                 {% endif %}
                 {% if is_granted('ROLE_RESPONSABLE') %}
                     <a href="{{ path('app_ecarts') }}">Écarts à justifier</a>
+                    <a href="{{ path('app_journees') }}">Journées</a>
+                {% endif %}
+                {% if is_granted('ROLE_COMPTABLE') %}
+                    <a href="{{ path('app_clotures') }}">Clôtures</a>
                 {% endif %}
                 {% if is_granted('ROLE_GERANTE') %}
                     <a href="{{ path('app_boutique_index') }}">Boutiques</a>

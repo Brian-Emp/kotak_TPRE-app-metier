@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Clôture du {{ journee.date|date('d/m/Y') }} - Kotak{% endblock %}
+
+{% block body %}
+    <h1>{{ journee.boutique.nom }} - journée du {{ journee.date|date('d/m/Y') }}</h1>
+
+    {{ include('journee/_ventilation.html.twig') }}
+
+    <a href="{{ path('app_clotures') }}">Retour aux clôtures</a>
+{% endblock %}

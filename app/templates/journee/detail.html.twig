@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% set libellesEtats = {'ouverte': 'Ouverte', 'comptee': 'Comptée', 'bloquee': 'Bloquée', 'cloturee': 'Clôturée'} %}
+
+{% block title %}Journée du {{ journee.date|date('d/m/Y') }} - Kotak{% endblock %}
+
+{% block body %}
+    <h1>{{ journee.boutique.nom }} - journée du {{ journee.date|date('d/m/Y') }}</h1>
+
+    {% if journee.etat.value == 'cloturee' %}
+        {{ include('journee/_ventilation.html.twig') }}
+    {% else %}
+        <p>Journée non clôturée. Total en cours : {{ (total / 100)|number_format(2, ',', ' ') }} €</p>
+        <ul>
+        {% for session in sessions %}
+            <li>{{ session.caisse.libelle }} ({{ session.utilisateur.nom }}) : {{ libellesEtats[session.etat.value] }}</li>
+        {% endfor %}
+        </ul>
+    {% endif %}
+
+    <a href="{{ path('app_journees') }}">Retour aux journées</a>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends 'base.html.twig' %}
+
+{% set libellesEtats = {'ouverte': 'Ouverte', 'comptee': 'Comptée', 'bloquee': 'Bloquée', 'cloturee': 'Clôturée'} %}
+
+{% block title %}Journées - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Journées</h1>
+
+    {% for message in app.flashes('succes') %}
+        <p>{{ message }}</p>
+    {% endfor %}
+    {% for message in app.flashes('erreur') %}
+        <p><strong>{{ message }}</strong></p>
+    {% endfor %}
+
+    <h2>Journées à clôturer</h2>
+    {% for ligne in enCours %}
+        {% set journee = ligne.journee %}
+        <h3>{{ journee.boutique.nom }} - {{ journee.date|date('d/m/Y') }}</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Caisse</th>
+                    <th>Caissier</th>
+                    <th>État</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for session in ligne.sessions %}
+                <tr>
+                    <td>{{ session.caisse.libelle }}</td>
+                    <td>{{ session.utilisateur.nom }}</td>
+                    <td>{{ libellesEtats[session.etat.value] }}</td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="3">Aucune session</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <p>Total en cours : {{ (ligne.total / 100)|number_format(2, ',', ' ') }} €</p>
+        <form method="post" action="{{ path('app_journee_cloturer', {id: journee.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('cloturer' ~ journee.id) }}">
+            <button type="submit">Clôturer la journée</button>
+        </form>
+    {% else %}
+        <p>Aucune journée à clôturer.</p>
+    {% endfor %}
+
+    <h2>Journées clôturées</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Boutique</th>
+                <th>Total TTC</th>
+                <th>Clôturée par</th>
+                <th>Détail</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for journee in cloturees %}
+            <tr>
+                <td>{{ journee.date|date('d/m/Y') }}</td>
+                <td>{{ journee.boutique.nom }}</td>
+                <td>{{ (journee.totalTtc / 100)|number_format(2, ',', ' ') }} €</td>
+                <td>{{ journee.clotureePar.nom }}</td>
+                <td><a href="{{ path('app_journee_detail', {id: journee.id}) }}">Voir</a></td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="5">Aucune journée clôturée</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

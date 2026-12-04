@@ -1,0 +1,51 @@
+{# ventilation figée d'une journée clôturée : variables journee et ventilations #}
+<p>Total TTC : {{ (journee.totalTtc / 100)|number_format(2, ',', ' ') }} €</p>
+<p>Clôturée le {{ journee.clotureeLe|date('d/m/Y') }} à {{ journee.clotureeLe|date('H\\hi') }} par {{ journee.clotureePar.nom }}</p>
+
+<h2>Par taux de TVA</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Taux</th>
+            <th>HT</th>
+            <th>TVA</th>
+            <th>TTC</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for ventilation in ventilations|filter(v => v.type.value == 'taux') %}
+        <tr>
+            <td>{{ ventilation.libelle }}</td>
+            <td>{{ (ventilation.montantHt / 100)|number_format(2, ',', ' ') }} €</td>
+            <td>{{ (ventilation.montantTva / 100)|number_format(2, ',', ' ') }} €</td>
+            <td>{{ (ventilation.montantTtc / 100)|number_format(2, ',', ' ') }} €</td>
+        </tr>
+    {% else %}
+        <tr>
+            <td colspan="4">Aucune vente</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<h2>Par rayon</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Rayon</th>
+            <th>TTC</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for ventilation in ventilations|filter(v => v.type.value == 'rayon') %}
+        <tr>
+            <td>{{ ventilation.libelle }}</td>
+            <td>{{ (ventilation.montantTtc / 100)|number_format(2, ',', ' ') }} €</td>
+        </tr>
+    {% else %}
+        <tr>
+            <td colspan="2">Aucune vente</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
