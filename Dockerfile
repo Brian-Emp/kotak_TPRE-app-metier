@@ -11,6 +11,9 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /srv/app
 
+# dossier des journaux, monté sur un volume nommé : il en reprend le propriétaire à sa création
+RUN mkdir -p var/log && chown -R www-data:www-data var
+
 
 FROM php-base AS php
 

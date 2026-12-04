@@ -5,9 +5,13 @@ monolog:
 when@dev:
     monolog:
         handlers:
+            # un fichier par jour, 14 jours gardés ; en développement, la console tourne en root
+            # et php-fpm en www-data : les fichiers doivent rester inscriptibles par les deux
             main:
-                type: stream
+                type: rotating_file
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
+                max_files: 14
+                file_permission: 0666
                 level: debug
                 channels: ["!event"]
             console:
@@ -33,9 +37,11 @@ when@prod:
     monolog:
         handlers:
             # journal applicatif dans var/log, à partir des avertissements (refus de la base, erreurs)
+            # un fichier par jour, 14 jours gardés
             main:
-                type: stream
+                type: rotating_file
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
+                max_files: 14
                 level: warning
                 channels: ["!deprecation"]
             console:
@@ -43,6 +49,7 @@ when@prod:
                 process_psr_3_messages: false
                 channels: ["!event", "!doctrine"]
             deprecation:
-                type: stream
+                type: rotating_file
+                max_files: 14
                 channels: [deprecation]
                 path: "%kernel.logs_dir%/%kernel.environment%.deprecations.log"
