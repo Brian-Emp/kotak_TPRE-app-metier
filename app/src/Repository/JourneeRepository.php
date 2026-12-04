@@ -71,4 +71,14 @@ class JourneeRepository extends ServiceEntityRepository
 
         return $qb;
     }
+
+    // journées de toutes les boutiques de l'organisation à une date
+    public function findParOrganisationEtDate(Organisation $organisation, \DateTimeImmutable $date): array
+    {
+        return $this->requetePerimetre($organisation, null)
+            ->andWhere('j.date = :date')
+            ->setParameter('date', $date, Types::DATE_IMMUTABLE)
+            ->getQuery()
+            ->getResult();
+    }
 }

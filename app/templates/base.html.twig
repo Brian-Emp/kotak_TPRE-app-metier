@@ -25,6 +25,7 @@
                     <a href="{{ path('app_clotures') }}">Clôtures</a>
                 {% endif %}
                 {% if is_granted('ROLE_GERANTE') %}
+                    <a href="{{ path('app_tableau_de_bord') }}">Tableau de bord</a>
                     <a href="{{ path('app_boutique_index') }}">Boutiques</a>
                     <a href="{{ path('app_rayon_index') }}">Rayons</a>
                     <a href="{{ path('app_caisse_index') }}">Caisses</a>

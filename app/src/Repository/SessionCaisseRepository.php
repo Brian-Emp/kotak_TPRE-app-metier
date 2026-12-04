@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Caisse;
 use App\Entity\Journee;
+use App\Entity\Organisation;
 use App\Entity\SessionCaisse;
 use App\Entity\Utilisateur;
 use App\Enum\EtatSession;
@@ -52,6 +53,23 @@ class SessionCaisseRepository extends ServiceEntityRepository
             ->setParameter('journee', $journee->getId(), UuidType::NAME)
             ->orderBy('c.libelle')
             ->addOrderBy('s.ouverteLe')
+            ->getQuery()
+            ->getResult();
+    }
+
+    // sessions ouvertes, comptées ou bloquées de l'organisation, avec caisse et utilisateur en une requête
+    public function findNonClotureesParOrganisation(Organisation $organisation): array
+    {
+        return $this->createQueryBuilder('s')
+            ->addSelect('c', 'u')
+            ->join('s.caisse', 'c')
+            ->join('c.boutique', 'b')
+            ->join('s.utilisateur', 'u')
+            ->andWhere('b.organisation = :organisation')
+            ->andWhere('s.etat != :cloturee')
+            ->setParameter('organisation', $organisation->getId(), UuidType::NAME)
+            ->setParameter('cloturee', EtatSession::Cloturee)
+            ->orderBy('s.ouverteLe')
             ->getQuery()
             ->getResult();
     }

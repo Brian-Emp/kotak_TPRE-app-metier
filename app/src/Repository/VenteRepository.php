@@ -3,9 +3,13 @@
 namespace App\Repository;
 
 use App\Entity\Journee;
+use App\Entity\Organisation;
 use App\Entity\SessionCaisse;
 use App\Entity\Vente;
+use App\Enum\EtatSession;
+use App\Enum\MoyenPaiement;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 
@@ -89,6 +93,41 @@ class VenteRepository extends ServiceEntityRepository
             ->setParameter('journee', $journee->getId(), UuidType::NAME)
             ->groupBy('l.rayonLibelle')
             ->orderBy('l.rayonLibelle')
+            ->getQuery()
+            ->getArrayResult();
+    }
+
+    // une ligne par session non clôturée de l'organisation : [session, total, especes]
+    public function totauxParSessionNonCloturee(Organisation $organisation): array
+    {
+        return $this->createQueryBuilder('v')
+            ->select('s.id AS session, SUM(v.totalTtc) AS total, SUM(CASE WHEN v.moyenPaiement = :especes THEN v.totalTtc ELSE 0 END) AS especes')
+            ->join('v.session', 's')
+            ->join('s.caisse', 'c')
+            ->join('c.boutique', 'b')
+            ->andWhere('b.organisation = :organisation')
+            ->andWhere('s.etat != :cloturee')
+            ->setParameter('organisation', $organisation->getId(), UuidType::NAME)
+            ->setParameter('cloturee', EtatSession::Cloturee)
+            ->setParameter('especes', MoyenPaiement::Especes)
+            ->groupBy('s.id')
+            ->getQuery()
+            ->getArrayResult();
+    }
+
+    // une ligne par boutique de l'organisation ayant une journée à cette date : [boutique, total]
+    public function totauxParBoutiqueEtDate(Organisation $organisation, \DateTimeImmutable $date): array
+    {
+        return $this->createQueryBuilder('v')
+            ->select('b.id AS boutique, SUM(v.totalTtc) AS total')
+            ->join('v.session', 's')
+            ->join('s.journee', 'j')
+            ->join('j.boutique', 'b')
+            ->andWhere('b.organisation = :organisation')
+            ->andWhere('j.date = :date')
+            ->setParameter('organisation', $organisation->getId(), UuidType::NAME)
+            ->setParameter('date', $date, Types::DATE_IMMUTABLE)
+            ->groupBy('b.id')
             ->getQuery()
             ->getArrayResult();
     }

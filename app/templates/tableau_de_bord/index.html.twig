@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tableau de bord - Kotak{% endblock %}
+
+{% block javascripts %}
+    <script src="/js/tableau-de-bord.js" defer></script>
+{% endblock %}
+
+{% block body %}
+    <h1>Tableau de bord</h1>
+
+    <div id="tableau-de-bord" data-url="{{ path('app_tableau_de_bord_donnees') }}">
+        <p>Dernière mise à jour : <span id="mise-a-jour">{{ donnees.miseAJour }}</span></p>
+
+        {% for boutique in donnees.boutiques %}
+            <h2>{{ boutique.nom }}</h2>
+            <p>Chiffre du jour : <span id="boutique-{{ boutique.id }}-jour">{{ boutique.chiffreDuJour }}</span></p>
+            <p>Chiffre de la veille : <span id="boutique-{{ boutique.id }}-veille">{{ boutique.chiffreDeLaVeille }}</span></p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Caisse</th>
+                        <th>État</th>
+                        <th>Théorique espèces</th>
+                        <th>Total encaissé par la session</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for caisse in boutique.caisses %}
+                    <tr>
+                        <td>{{ caisse.libelle }}</td>
+                        <td id="caisse-{{ caisse.id }}-etat">{{ caisse.etat }}</td>
+                        <td id="caisse-{{ caisse.id }}-theorique">{{ caisse.theorique ?? '-' }}</td>
+                        <td id="caisse-{{ caisse.id }}-total">{{ caisse.total ?? '-' }}</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4">Aucune caisse active</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% endfor %}
+    </div>
+{% endblock %}
