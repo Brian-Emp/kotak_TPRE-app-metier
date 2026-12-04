@@ -77,7 +77,7 @@ class OuvertureSessionTest extends TestCase
 
         $sessionCaisseRepository = $this->createStub(SessionCaisseRepository::class);
         $sessionCaisseRepository->method('findOuverteParCaisse')->willReturn(null);
-        $sessionCaisseRepository->method('findOuverteParUtilisateur')->willReturn($sessionAilleurs);
+        $sessionCaisseRepository->method('findNonClotureeParUtilisateur')->willReturn($sessionAilleurs);
 
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects($this->never())->method('flush');
@@ -90,11 +90,29 @@ class OuvertureSessionTest extends TestCase
         $service->ouvrir($this->creerCaisse('Caisse 1'), $lea, 10000);
     }
 
+    public function testRefusQuandLUtilisateurAUneSessionCompteeNonCloturee(): void
+    {
+        $lea = $this->creerUtilisateur('Léa Fontaine');
+        $sessionComptee = $this->creerSessionOuverte($this->creerCaisse('Caisse 2'), $lea, '07:45');
+        $sessionComptee->setEtat(EtatSession::Comptee);
+
+        $sessionCaisseRepository = $this->createStub(SessionCaisseRepository::class);
+        $sessionCaisseRepository->method('findOuverteParCaisse')->willReturn(null);
+        $sessionCaisseRepository->method('findNonClotureeParUtilisateur')->willReturn($sessionComptee);
+
+        $service = new OuvertureSession($this->createStub(EntityManagerInterface::class), $sessionCaisseRepository, $this->createStub(JourneeRepository::class));
+
+        $this->expectException(RegleMetierException::class);
+        $this->expectExceptionMessage('Votre session sur Caisse 2 est comptée et pas encore clôturée : vous ne pouvez pas en ouvrir une autre.');
+
+        $service->ouvrir($this->creerCaisse('Caisse 1'), $lea, 10000);
+    }
+
     public function testRefusDUnFondNegatif(): void
     {
         $sessionCaisseRepository = $this->createStub(SessionCaisseRepository::class);
         $sessionCaisseRepository->method('findOuverteParCaisse')->willReturn(null);
-        $sessionCaisseRepository->method('findOuverteParUtilisateur')->willReturn(null);
+        $sessionCaisseRepository->method('findNonClotureeParUtilisateur')->willReturn(null);
 
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects($this->never())->method('persist');
@@ -119,7 +137,7 @@ class OuvertureSessionTest extends TestCase
 
         $sessionCaisseRepository = $this->createStub(SessionCaisseRepository::class);
         $sessionCaisseRepository->method('findOuverteParCaisse')->willReturn(null);
-        $sessionCaisseRepository->method('findOuverteParUtilisateur')->willReturn(null);
+        $sessionCaisseRepository->method('findNonClotureeParUtilisateur')->willReturn(null);
 
         $journeeRepository = $this->createStub(JourneeRepository::class);
         $journeeRepository->method('findParBoutiqueEtDate')->willReturn($journeeCloturee);
@@ -146,7 +164,7 @@ class OuvertureSessionTest extends TestCase
 
         $sessionCaisseRepository = $this->createStub(SessionCaisseRepository::class);
         $sessionCaisseRepository->method('findOuverteParCaisse')->willReturn(null);
-        $sessionCaisseRepository->method('findOuverteParUtilisateur')->willReturn(null);
+        $sessionCaisseRepository->method('findNonClotureeParUtilisateur')->willReturn(null);
 
         $journeeRepository = $this->createStub(JourneeRepository::class);
         $journeeRepository->method('findParBoutiqueEtDate')->willReturn(null);

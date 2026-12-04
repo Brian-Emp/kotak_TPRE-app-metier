@@ -39,12 +39,20 @@ class OuvertureSession
             ));
         }
 
-        $sessionDeLUtilisateur = $this->sessionCaisseRepository->findOuverteParUtilisateur($utilisateur);
-        if ($sessionDeLUtilisateur !== null) {
+        $sessionDeLUtilisateur = $this->sessionCaisseRepository->findNonClotureeParUtilisateur($utilisateur);
+        if ($sessionDeLUtilisateur !== null && $sessionDeLUtilisateur->getEtat() === EtatSession::Ouverte) {
             throw new RegleMetierException(sprintf(
                 'Vous avez déjà une session ouverte sur %s depuis %s.',
                 $sessionDeLUtilisateur->getCaisse()->getLibelle(),
                 $sessionDeLUtilisateur->getOuverteLe()->format('H\hi'),
+            ));
+        }
+        if ($sessionDeLUtilisateur !== null) {
+            $etat = $sessionDeLUtilisateur->getEtat() === EtatSession::Comptee ? 'comptée' : 'bloquée';
+            throw new RegleMetierException(sprintf(
+                'Votre session sur %s est %s et pas encore clôturée : vous ne pouvez pas en ouvrir une autre.',
+                $sessionDeLUtilisateur->getCaisse()->getLibelle(),
+                $etat,
             ));
         }
 
