@@ -133,7 +133,7 @@ class OuvertureSessionTest extends TestCase
         $journeeCloturee = new Journee();
         $journeeCloturee->setBoutique($caisse->getBoutique());
         $journeeCloturee->setDate(new \DateTimeImmutable('today'));
-        $journeeCloturee->setEtat(EtatJournee::Cloturee);
+        $journeeCloturee->cloturer(new Utilisateur(), 0, new \DateTimeImmutable());
 
         $sessionCaisseRepository = $this->createStub(SessionCaisseRepository::class);
         $sessionCaisseRepository->method('findOuverteParCaisse')->willReturn(null);

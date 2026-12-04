@@ -68,7 +68,6 @@ class OuvertureSession
             $journee = new Journee();
             $journee->setBoutique($caisse->getBoutique());
             $journee->setDate($aujourdhui);
-            $journee->setEtat(EtatJournee::Ouverte);
             $this->entityManager->persist($journee);
         } elseif ($journee->getEtat() === EtatJournee::Cloturee) {
             throw new RegleMetierException(sprintf(
