@@ -17,6 +17,9 @@
                 {% if is_granted('ROLE_CAISSIER') %}
                     <a href="{{ path('app_ma_caisse') }}">Ma caisse</a>
                 {% endif %}
+                {% if is_granted('ROLE_RESPONSABLE') %}
+                    <a href="{{ path('app_ecarts') }}">Écarts à justifier</a>
+                {% endif %}
                 {% if is_granted('ROLE_GERANTE') %}
                     <a href="{{ path('app_boutique_index') }}">Boutiques</a>
                     <a href="{{ path('app_rayon_index') }}">Rayons</a>

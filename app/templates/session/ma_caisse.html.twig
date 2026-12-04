@@ -3,18 +3,49 @@
 {% set libellesTypes = {'vente': 'Vente', 'annulation': 'Annulation'} %}
 {% set libellesModes = {'sur_place': 'Sur place', 'a_emporter': 'À emporter'} %}
 {% set libellesPaiements = {'especes': 'Espèces', 'carte': 'Carte', 'titre_restaurant': 'Titre-restaurant'} %}
+{% set libellesEtats = {'ouverte': 'Ouverte', 'comptee': 'Comptée', 'bloquee': 'Bloquée', 'cloturee': 'Clôturée'} %}
 
 {% block title %}Ma caisse - Kotak{% endblock %}
 
 {% block body %}
     <h1>Ma caisse</h1>
 
+    {% for message in app.flashes('succes') %}
+        <p>{{ message }}</p>
+    {% endfor %}
+    {% for message in app.flashes('erreur') %}
+        <p><strong>{{ message }}</strong></p>
+    {% endfor %}
+
     {% if session %}
         <p>Caisse : {{ session.caisse.libelle }}</p>
         <p>Boutique : {{ session.caisse.boutique.nom }}</p>
         <p>Ouverte le {{ session.ouverteLe|date('d/m/Y') }} à {{ session.ouverteLe|date('H\\hi') }}</p>
         <p>Fond de caisse : {{ (session.fondInitial / 100)|number_format(2, ',', ' ') }} €</p>
-        <p>Théorique espèces : {{ (theorique / 100)|number_format(2, ',', ' ') }} €</p>
+        <p>État : {{ libellesEtats[session.etat.value] }}</p>
+
+        {% if session.etat.value == 'ouverte' %}
+            <p>Théorique espèces : {{ (theorique / 100)|number_format(2, ',', ' ') }} €</p>
+
+            <h2>Déclarer mon comptage</h2>
+            {{ form_start(formComptage) }}
+                {{ form_widget(formComptage) }}
+                <button type="submit">Déclarer mon comptage</button>
+            {{ form_end(formComptage) }}
+        {% else %}
+            <p>Théorique espèces : {{ (comptage.theorique / 100)|number_format(2, ',', ' ') }} €</p>
+            <p>Compté : {{ (comptage.compte / 100)|number_format(2, ',', ' ') }} €</p>
+            <p>Écart : {{ include('session/_ecart.html.twig', {ecart: comptage.ecart}) }}</p>
+
+            {% if session.etat.value == 'comptee' %}
+                <form method="post" action="{{ path('app_ma_caisse_cloture') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('cloture' ~ session.id) }}">
+                    <button type="submit">Clôturer ma session</button>
+                </form>
+            {% else %}
+                <p>Écart supérieur au seuil de {{ (session.caisse.boutique.seuilEcart / 100)|number_format(2, ',', ' ') }} € : en attente de justification par un responsable.</p>
+            {% endif %}
+        {% endif %}
 
         <h2>Ventes</h2>
         <table>

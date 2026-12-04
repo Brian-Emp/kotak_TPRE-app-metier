@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Écarts à justifier - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Écarts à justifier</h1>
+
+    {% for message in app.flashes('succes') %}
+        <p>{{ message }}</p>
+    {% endfor %}
+    {% for message in app.flashes('erreur') %}
+        <p><strong>{{ message }}</strong></p>
+    {% endfor %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Boutique</th>
+                <th>Caisse</th>
+                <th>Caissier</th>
+                <th>Ouverture</th>
+                <th>Théorique</th>
+                <th>Compté</th>
+                <th>Écart</th>
+                <th>Justification</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for comptage in comptages %}
+            {% set session = comptage.session %}
+            <tr>
+                <td>{{ session.caisse.boutique.nom }}</td>
+                <td>{{ session.caisse.libelle }}</td>
+                <td>{{ session.utilisateur.nom }}</td>
+                <td>{{ session.ouverteLe|date('d/m/Y H\\hi') }}</td>
+                <td>{{ (comptage.theorique / 100)|number_format(2, ',', ' ') }} €</td>
+                <td>{{ (comptage.compte / 100)|number_format(2, ',', ' ') }} €</td>
+                <td>{{ include('session/_ecart.html.twig', {ecart: comptage.ecart}) }}</td>
+                <td>
+                    <form method="post" action="{{ path('app_ecart_justifier', {id: session.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('justifier' ~ session.id) }}">
+                        <label for="motif_{{ session.id }}">Motif</label>
+                        <input type="text" id="motif_{{ session.id }}" name="motif" maxlength="255" required>
+                        <button type="submit">Justifier</button>
+                    </form>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="8">Aucun écart à justifier</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}
