@@ -23,9 +23,10 @@ services:
       APP_ENV: ${APP_ENV}
       APP_SECRET: ${APP_SECRET}
       DEFAULT_URI: https://${KOTAK_DOMAIN}
-      DATABASE_URL: mysql://${MYSQL_MIGRATION_USER}:${MYSQL_MIGRATION_PASSWORD}@db:3306/${MYSQL_DATABASE}?serverVersion=8.4&charset=utf8mb4
+      DATABASE_URL: mysql://${MYSQL_APP_USER}:${MYSQL_APP_PASSWORD}@db:3306/${MYSQL_DATABASE}?serverVersion=8.4&charset=utf8mb4
       KOTAK_MOT_DE_PASSE_DEMO: ${KOTAK_MOT_DE_PASSE_DEMO}
-      
+      TZ: Europe/Paris
+
   db:
     image: mysql:8.4
     restart: unless-stopped
@@ -34,6 +35,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_USER: ${MYSQL_MIGRATION_USER}
       MYSQL_PASSWORD: ${MYSQL_MIGRATION_PASSWORD}
+      TZ: Europe/Paris
     volumes:
       - db_data:/var/lib/mysql
 
