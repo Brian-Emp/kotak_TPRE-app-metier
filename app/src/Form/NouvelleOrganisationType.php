@@ -26,11 +26,11 @@ class NouvelleOrganisationType extends AbstractType
                 'constraints' => [new NotBlank(), new Length(max: 30)],
             ])
             ->add('nomGerante', TextType::class, [
-                'label' => 'Nom gerante',
+                'label' => 'Nom du / de la gérant(e)',
                 'constraints' => [new NotBlank(), new Length(max: 100)],
             ])
             ->add('emailGerante', EmailType::class, [
-                'label' => 'Email gerante',
+                'label' => 'Courriel du / de la gérant(e)',
                 'constraints' => [new NotBlank(), new Email(), new Length(max: 180)],
             ])
             ->add('motDePasse', PasswordType::class, [
