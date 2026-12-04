@@ -17,7 +17,6 @@ final class OrganisationVoter extends Voter
 {
     public const ACCES = 'ACCES';
 
-
     protected function supports(string $attribute, mixed $subject): bool
     {
         return $attribute === self::ACCES && (
@@ -33,26 +32,44 @@ final class OrganisationVoter extends Voter
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
-        //check user login
         $user = $token->getUser();
         if (!$user instanceof Utilisateur) {
             return false;
         }
 
-        //check for editeur
+        // l'éditeur n'a pas d'organisation : aucun accès aux données des clients
         $orga = $user->getOrganisation();
         if ($orga === null) {
             return false;
         }
+
+        $boutique = $this->boutiqueDe($subject);
+        if ($subject instanceof Utilisateur) {
+            $organisation = $subject->getOrganisation();
+        } else {
+            $organisation = $boutique->getOrganisation();
+        }
+
+        if ($organisation !== $orga) {
+            return false;
+        }
+
+        // RM-06 : un responsable ou un caissier reste dans sa boutique ; la gérante voit toute l'organisation
+        if ($user->getBoutique() !== null) {
+            return $boutique === $user->getBoutique();
+        }
+
+        return true;
+    }
+
+    // boutique de l'objet (null pour un utilisateur sans boutique : gérante, comptable)
+    private function boutiqueDe(mixed $subject): ?Boutique
+    {
         return match (true) {
-            $subject instanceof Boutique => $subject->getOrganisation() === $orga,
-            $subject instanceof Rayon => $subject->getBoutique()->getOrganisation() === $orga,
-            $subject instanceof Utilisateur => $subject->getOrganisation() === $orga,
-            $subject instanceof Caisse => $subject->getBoutique()->getOrganisation() === $orga,
-            $subject instanceof Produit => $subject->getRayon()->getBoutique()->getOrganisation() === $orga,
-            $subject instanceof SessionCaisse => $subject->getCaisse()->getBoutique()->getOrganisation() === $orga,
-            $subject instanceof Journee => $subject->getBoutique()->getOrganisation() === $orga,
-            default => false,
+            $subject instanceof Boutique => $subject,
+            $subject instanceof Produit => $subject->getRayon()->getBoutique(),
+            $subject instanceof SessionCaisse => $subject->getCaisse()->getBoutique(),
+            default => $subject->getBoutique(),
         };
     }
 }
