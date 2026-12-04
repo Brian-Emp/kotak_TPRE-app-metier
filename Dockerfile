@@ -5,6 +5,8 @@ RUN apt-get update \
     && docker-php-ext-install intl pdo_mysql zip opcache \
     && rm -rf /var/lib/apt/lists/*
 
+RUN echo 'date.timezone = Europe/Paris' > "$PHP_INI_DIR/conf.d/fuseau-horaire.ini"
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /srv/app
