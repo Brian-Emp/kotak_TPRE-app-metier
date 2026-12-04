@@ -31,13 +31,14 @@ class SessionCaisseRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    public function findOuverteParUtilisateur(Utilisateur $utilisateur): ?SessionCaisse
+    // session ouverte, comptée ou bloquée : tant qu'elle n'est pas clôturée, l'utilisateur ne peut pas en ouvrir une autre
+    public function findNonClotureeParUtilisateur(Utilisateur $utilisateur): ?SessionCaisse
     {
         return $this->createQueryBuilder('s')
             ->andWhere('s.utilisateur = :utilisateur')
-            ->andWhere('s.etat = :etat')
+            ->andWhere('s.etat != :cloturee')
             ->setParameter('utilisateur', $utilisateur->getId(), UuidType::NAME)
-            ->setParameter('etat', EtatSession::Ouverte)
+            ->setParameter('cloturee', EtatSession::Cloturee)
             ->getQuery()
             ->getOneOrNullResult();
     }
