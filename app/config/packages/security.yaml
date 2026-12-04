@@ -4,7 +4,7 @@ security:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
     role_hierarchy:
-        ROLE_GERANTE: ROLE_RESPONSABLE
+        ROLE_GERANTE: [ROLE_RESPONSABLE, ROLE_COMPTABLE]
         ROLE_RESPONSABLE: ROLE_CAISSIER
 
     # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
