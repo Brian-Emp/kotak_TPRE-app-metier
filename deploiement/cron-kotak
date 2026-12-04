@@ -1,0 +1,10 @@
+# Tâches planifiées de Kotak, à installer dans /etc/cron.d/kotak avec scripts/installer-cron.sh
+# La VM est éteinte la nuit : la sauvegarde a lieu à 20h00, quand elle est encore allumée.
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+
+# sauvegarde tous les jours à 20h00
+0 20 * * * brian /home/brian/kotak/scripts/sauvegarde.sh >> /srv/kotak-sauvegardes/cron.log 2>&1
+
+# test de restauration de la dernière sauvegarde chaque dimanche à 20h30
+30 20 * * 0 brian /home/brian/kotak/scripts/test-restauration.sh >> /srv/kotak-sauvegardes/cron.log 2>&1
