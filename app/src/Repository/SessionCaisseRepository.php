@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Caisse;
+use App\Entity\Journee;
 use App\Entity\SessionCaisse;
 use App\Entity\Utilisateur;
 use App\Enum\EtatSession;
@@ -41,5 +42,17 @@ class SessionCaisseRepository extends ServiceEntityRepository
             ->setParameter('cloturee', EtatSession::Cloturee)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    public function findParJournee(Journee $journee): array
+    {
+        return $this->createQueryBuilder('s')
+            ->join('s.caisse', 'c')
+            ->andWhere('s.journee = :journee')
+            ->setParameter('journee', $journee->getId(), UuidType::NAME)
+            ->orderBy('c.libelle')
+            ->addOrderBy('s.ouverteLe')
+            ->getQuery()
+            ->getResult();
     }
 }

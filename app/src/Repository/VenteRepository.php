@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Journee;
 use App\Entity\SessionCaisse;
 use App\Entity\Vente;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -35,5 +36,60 @@ class VenteRepository extends ServiceEntityRepository
             ->setParameter('vente', $vente->getId(), UuidType::NAME)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    // total des ventes et annulations de toutes les sessions de la journée
+    public function totalParJournee(Journee $journee): int
+    {
+        return (int) $this->createQueryBuilder('v')
+            ->select('COALESCE(SUM(v.totalTtc), 0)')
+            ->join('v.session', 's')
+            ->andWhere('s.journee = :journee')
+            ->setParameter('journee', $journee->getId(), UuidType::NAME)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    // même total, mais calculé depuis les lignes : sert à vérifier la cohérence du journal
+    public function totalLignesParJournee(Journee $journee): int
+    {
+        return (int) $this->createQueryBuilder('v')
+            ->select('COALESCE(SUM(l.montantTtc), 0)')
+            ->join('v.lignes', 'l')
+            ->join('v.session', 's')
+            ->andWhere('s.journee = :journee')
+            ->setParameter('journee', $journee->getId(), UuidType::NAME)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    // une ligne par taux : [taux, ttc, tva], annulations comprises (elles sont négatives)
+    public function ventilationParTaux(Journee $journee): array
+    {
+        return $this->createQueryBuilder('v')
+            ->select('l.tauxValeur AS taux, SUM(l.montantTtc) AS ttc, SUM(l.montantTva) AS tva')
+            ->join('v.lignes', 'l')
+            ->join('v.session', 's')
+            ->andWhere('s.journee = :journee')
+            ->setParameter('journee', $journee->getId(), UuidType::NAME)
+            ->groupBy('l.tauxValeur')
+            ->orderBy('l.tauxValeur')
+            ->getQuery()
+            ->getArrayResult();
+    }
+
+    // une ligne par libellé de rayon recopié : [rayon, ttc, tva]
+    public function ventilationParRayon(Journee $journee): array
+    {
+        return $this->createQueryBuilder('v')
+            ->select('l.rayonLibelle AS rayon, SUM(l.montantTtc) AS ttc, SUM(l.montantTva) AS tva')
+            ->join('v.lignes', 'l')
+            ->join('v.session', 's')
+            ->andWhere('s.journee = :journee')
+            ->setParameter('journee', $journee->getId(), UuidType::NAME)
+            ->groupBy('l.rayonLibelle')
+            ->orderBy('l.rayonLibelle')
+            ->getQuery()
+            ->getArrayResult();
     }
 }

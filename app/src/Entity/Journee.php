@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Enum\EtatJournee;
+use App\Exception\RegleMetierException;
 use App\Repository\JourneeRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -27,7 +28,8 @@ class Journee
     private ?\DateTimeImmutable $date = null;
 
     #[ORM\Column(length: 20, enumType: EtatJournee::class)]
-    private ?EtatJournee $etat = null;
+    // une journée naît ouverte ; seule cloturer() la fait changer d'état
+    private ?EtatJournee $etat = EtatJournee::Ouverte;
 
     #[ORM\Column(nullable: true)]
     private ?int $totalTtc = null;
@@ -37,6 +39,19 @@ class Journee
 
     #[ORM\ManyToOne]
     private ?Utilisateur $clotureePar = null;
+
+    // RM-04 : une journée se clôture une seule fois ; total, auteur et date ne bougent plus ensuite
+    public function cloturer(Utilisateur $par, int $totalTtc, \DateTimeImmutable $le): void
+    {
+        if ($this->etat === EtatJournee::Cloturee) {
+            throw new RegleMetierException('Cette journée est déjà clôturée.', 409);
+        }
+
+        $this->etat = EtatJournee::Cloturee;
+        $this->totalTtc = $totalTtc;
+        $this->clotureePar = $par;
+        $this->clotureeLe = $le;
+    }
 
     public function getId(): ?Uuid
     {
@@ -72,23 +87,9 @@ class Journee
         return $this->etat;
     }
 
-    public function setEtat(EtatJournee $etat): static
-    {
-        $this->etat = $etat;
-
-        return $this;
-    }
-
     public function getTotalTtc(): ?int
     {
         return $this->totalTtc;
-    }
-
-    public function setTotalTtc(?int $totalTtc): static
-    {
-        $this->totalTtc = $totalTtc;
-
-        return $this;
     }
 
     public function getClotureeLe(): ?\DateTimeImmutable
@@ -96,22 +97,9 @@ class Journee
         return $this->clotureeLe;
     }
 
-    public function setClotureeLe(?\DateTimeImmutable $clotureeLe): static
-    {
-        $this->clotureeLe = $clotureeLe;
-
-        return $this;
-    }
-
     public function getClotureePar(): ?Utilisateur
     {
         return $this->clotureePar;
     }
 
-    public function setClotureePar(?Utilisateur $clotureePar): static
-    {
-        $this->clotureePar = $clotureePar;
-
-        return $this;
-    }
 }

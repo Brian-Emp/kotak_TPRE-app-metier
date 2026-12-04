@@ -4,8 +4,11 @@ namespace App\Repository;
 
 use App\Entity\Boutique;
 use App\Entity\Journee;
+use App\Entity\Organisation;
+use App\Enum\EtatJournee;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 
@@ -28,5 +31,44 @@ class JourneeRepository extends ServiceEntityRepository
             ->setParameter('date', $date, Types::DATE_IMMUTABLE)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    public function findNonClotureesPour(Organisation $organisation, ?Boutique $boutique): array
+    {
+        return $this->requetePerimetre($organisation, $boutique)
+            ->andWhere('j.etat = :etat')
+            ->setParameter('etat', EtatJournee::Ouverte)
+            ->orderBy('j.date')
+            ->addOrderBy('b.nom')
+            ->getQuery()
+            ->getResult();
+    }
+
+    // de la plus récente à la plus ancienne
+    public function findClotureesPour(Organisation $organisation, ?Boutique $boutique): array
+    {
+        return $this->requetePerimetre($organisation, $boutique)
+            ->andWhere('j.etat = :etat')
+            ->setParameter('etat', EtatJournee::Cloturee)
+            ->orderBy('j.date', 'DESC')
+            ->addOrderBy('b.nom')
+            ->getQuery()
+            ->getResult();
+    }
+
+    // journées de l'organisation ; avec une boutique, seulement celles de cette boutique
+    private function requetePerimetre(Organisation $organisation, ?Boutique $boutique): QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('j')
+            ->join('j.boutique', 'b')
+            ->andWhere('b.organisation = :organisation')
+            ->setParameter('organisation', $organisation->getId(), UuidType::NAME);
+
+        if ($boutique !== null) {
+            $qb->andWhere('j.boutique = :boutique')
+                ->setParameter('boutique', $boutique->getId(), UuidType::NAME);
+        }
+
+        return $qb;
     }
 }
