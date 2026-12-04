@@ -8,8 +8,10 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use App\Entity\Boutique;
 use App\Entity\Caisse;
+use App\Entity\Journee;
 use App\Entity\Produit;
 use App\Entity\Rayon;
+use App\Entity\SessionCaisse;
 
 final class OrganisationVoter extends Voter
 {
@@ -24,6 +26,8 @@ final class OrganisationVoter extends Voter
             || $subject instanceof Utilisateur
             || $subject instanceof Caisse
             || $subject instanceof Produit
+            || $subject instanceof SessionCaisse
+            || $subject instanceof Journee
         );
     }
 
@@ -46,6 +50,8 @@ final class OrganisationVoter extends Voter
             $subject instanceof Utilisateur => $subject->getOrganisation() === $orga,
             $subject instanceof Caisse => $subject->getBoutique()->getOrganisation() === $orga,
             $subject instanceof Produit => $subject->getRayon()->getBoutique()->getOrganisation() === $orga,
+            $subject instanceof SessionCaisse => $subject->getCaisse()->getBoutique()->getOrganisation() === $orga,
+            $subject instanceof Journee => $subject->getBoutique()->getOrganisation() === $orga,
             default => false,
         };
     }

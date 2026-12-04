@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+
+{% set libellesTypes = {'vente': 'Vente', 'annulation': 'Annulation'} %}
+{% set libellesModes = {'sur_place': 'Sur place', 'a_emporter': 'À emporter'} %}
+{% set libellesPaiements = {'especes': 'Espèces', 'carte': 'Carte', 'titre_restaurant': 'Titre-restaurant'} %}
+
+{% block title %}Ma caisse - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Ma caisse</h1>
+
+    {% if session %}
+        <p>Caisse : {{ session.caisse.libelle }}</p>
+        <p>Boutique : {{ session.caisse.boutique.nom }}</p>
+        <p>Ouverte le {{ session.ouverteLe|date('d/m/Y') }} à {{ session.ouverteLe|date('H\\hi') }}</p>
+        <p>Fond de caisse : {{ (session.fondInitial / 100)|number_format(2, ',', ' ') }} €</p>
+        <p>Théorique espèces : {{ (theorique / 100)|number_format(2, ',', ' ') }} €</p>
+
+        <h2>Ventes</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Heure</th>
+                    <th>Type</th>
+                    <th>Mode</th>
+                    <th>Paiement</th>
+                    <th>Total TTC</th>
+                    <th>Motif</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for vente in ventes %}
+                <tr>
+                    <td>{{ vente.horodatage|date('H\\hi') }}</td>
+                    <td>{{ libellesTypes[vente.type.value] }}</td>
+                    <td>{{ libellesModes[vente.mode.value] }}</td>
+                    <td>{{ libellesPaiements[vente.moyenPaiement.value] }}</td>
+                    <td>{{ (vente.totalTtc / 100)|number_format(2, ',', ' ') }} €</td>
+                    <td>{{ vente.motif }}</td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="6">Aucune vente</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <h2>Mouvements</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Heure</th>
+                    <th>Type</th>
+                    <th>Montant</th>
+                    <th>Motif</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for mouvement in mouvements %}
+                <tr>
+                    <td>{{ mouvement.horodatage|date('H\\hi') }}</td>
+                    <td>{{ mouvement.type.value == 'appoint' ? 'Appoint' : 'Prélèvement' }}</td>
+                    <td>{{ (mouvement.montant / 100)|number_format(2, ',', ' ') }} €</td>
+                    <td>{{ mouvement.motif }}</td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="4">Aucun mouvement</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <h2>Ouvrir une session</h2>
+
+        {% if form.caisse.vars.choices is empty %}
+            <p>Aucune caisse libre pour le moment.</p>
+        {% endif %}
+
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button type="submit">Ouvrir la caisse</button>
+        {{ form_end(form) }}
+    {% endif %}
+{% endblock %}
