@@ -12,6 +12,7 @@ use App\Repository\JourneeRepository;
 use App\Repository\MouvementCaisseRepository;
 use App\Repository\SessionCaisseRepository;
 use App\Repository\VenteRepository;
+use App\Service\VerificationChaine;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -46,6 +47,18 @@ final class TableauDeBordController extends AbstractController
     public function donnees(#[CurrentUser] Utilisateur $utilisateur): JsonResponse
     {
         return $this->json($this->construireDonnees($utilisateur->getOrganisation()));
+    }
+
+    // T-14 : contrôle du journal de l'organisation de la gérante, à la demande
+    #[Route('/integrite', name: 'app_tableau_de_bord_integrite', methods: ['GET'])]
+    public function integrite(#[CurrentUser] Utilisateur $utilisateur, VerificationChaine $verificationChaine): Response
+    {
+        $resultat = $verificationChaine->verifier($utilisateur->getOrganisation());
+
+        return $this->render('tableau_de_bord/integrite.html.twig', [
+            'resultat' => $resultat,
+            'controleLe' => new \DateTimeImmutable(),
+        ]);
     }
 
     // sept requêtes en tout, quel que soit le nombre de ventes : les totaux sont calculés par SUM ... GROUP BY

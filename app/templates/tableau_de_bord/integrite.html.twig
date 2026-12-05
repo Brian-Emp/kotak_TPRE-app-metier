@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Intégrité du journal - Kotak{% endblock %}
+
+{% block body %}
+    <h1>Intégrité du journal</h1>
+
+    <p>Contrôle effectué le {{ controleLe|date('d/m/Y à H:i:s') }}.</p>
+
+    {% if resultat.anomalies is empty %}
+        <p>Chaîne intacte ({{ resultat.controlees }} écritures contrôlées).</p>
+    {% else %}
+        <p>{{ resultat.anomalies|length }} anomalie(s) sur {{ resultat.controlees }} écritures contrôlées.</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Anomalie</th>
+                    <th>Caisse</th>
+                    <th>Chaîne</th>
+                    <th>Numéro</th>
+                    <th>Écriture</th>
+                    <th>Horodatage</th>
+                    <th>Détail</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for anomalie in resultat.anomalies %}
+                <tr>
+                    <td>{{ anomalie.type }}</td>
+                    <td>{{ anomalie.caisse }}</td>
+                    <td>{{ anomalie.chaine }}</td>
+                    <td>{{ anomalie.numero }}</td>
+                    <td>{{ anomalie.id ?? '-' }}</td>
+                    <td>{{ anomalie.horodatage ?? '-' }}</td>
+                    <td>{{ anomalie.detail }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <p><a href="{{ path('app_tableau_de_bord') }}">Retour au tableau de bord</a></p>
+{% endblock %}

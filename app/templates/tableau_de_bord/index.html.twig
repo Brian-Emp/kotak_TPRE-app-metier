@@ -9,6 +9,8 @@
 {% block body %}
     <h1>Tableau de bord</h1>
 
+    <p><a href="{{ path('app_tableau_de_bord_integrite') }}">Contrôler l'intégrité du journal</a></p>
+
     <div id="tableau-de-bord" data-url="{{ path('app_tableau_de_bord_donnees') }}">
         <p>Dernière mise à jour : <span id="mise-a-jour">{{ donnees.miseAJour }}</span></p>
 

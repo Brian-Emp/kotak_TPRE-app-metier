@@ -16,6 +16,15 @@ class OrganisationRepository extends ServiceEntityRepository
         parent::__construct($registry, Organisation::class);
     }
 
+    // toutes les organisations, désactivées comprises : sert au contrôle du journal
+    public function findToutesParRaisonSociale(): array
+    {
+        return $this->createQueryBuilder('o')
+            ->orderBy('o.raisonSociale')
+            ->getQuery()
+            ->getResult();
+    }
+
 //    /**
 //     * @return Organisation[] Returns an array of Organisation objects
 //     */
