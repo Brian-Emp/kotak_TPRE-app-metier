@@ -79,4 +79,6 @@
         {% endfor %}
         </tbody>
     </table>
+
+    {{ include('_pagination.html.twig', {route: 'app_journees'}) }}
 {% endblock %}

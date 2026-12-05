@@ -12,6 +12,7 @@ use App\Repository\VenteRepository;
 use App\Repository\VentilationJourneeRepository;
 use App\Security\Voter\OrganisationVoter;
 use App\Service\ClotureJournee;
+use App\Service\Pagination;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,6 +26,8 @@ final class JourneeController extends AbstractController
 {
     #[Route(name: 'app_journees', methods: ['GET'])]
     public function index(
+        Request $request,
+        Pagination $pagination,
         JourneeRepository $journeeRepository,
         SessionCaisseRepository $sessionCaisseRepository,
         VenteRepository $venteRepository,
@@ -32,6 +35,8 @@ final class JourneeController extends AbstractController
     ): Response {
         $enCours = [];
         $cloturees = [];
+        $page = $pagination->lirePage($request);
+        $nombrePages = 1;
 
         // la gérante voit toute l'organisation, un responsable sa boutique
         if ($this->isGranted('ROLE_GERANTE') || $utilisateur->getBoutique() !== null) {
@@ -44,12 +49,15 @@ final class JourneeController extends AbstractController
                     'total' => $venteRepository->totalParJournee($journee),
                 ];
             }
-            $cloturees = $journeeRepository->findClotureesPour($utilisateur->getOrganisation(), $boutique);
+            $nombrePages = $pagination->nombrePages($page, $journeeRepository->compterCloturees($utilisateur->getOrganisation(), $boutique));
+            $cloturees = $journeeRepository->findClotureesPage($utilisateur->getOrganisation(), $boutique, $page, Pagination::PAR_PAGE);
         }
 
         return $this->render('journee/index.html.twig', [
             'enCours' => $enCours,
             'cloturees' => $cloturees,
+            'page' => $page,
+            'nombrePages' => $nombrePages,
         ]);
     }
 

@@ -44,16 +44,30 @@ class JourneeRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    // de la plus récente à la plus ancienne
-    public function findClotureesPour(Organisation $organisation, ?Boutique $boutique): array
+    // une page de journées clôturées, de la plus récente à la plus ancienne ; boutique et auteur chargés avec
+    public function findClotureesPage(Organisation $organisation, ?Boutique $boutique, int $page, int $parPage): array
     {
         return $this->requetePerimetre($organisation, $boutique)
+            ->addSelect('b', 'u')
+            ->leftJoin('j.clotureePar', 'u')
             ->andWhere('j.etat = :etat')
             ->setParameter('etat', EtatJournee::Cloturee)
             ->orderBy('j.date', 'DESC')
             ->addOrderBy('b.nom')
+            ->setFirstResult(($page - 1) * $parPage)
+            ->setMaxResults($parPage)
             ->getQuery()
             ->getResult();
+    }
+
+    public function compterCloturees(Organisation $organisation, ?Boutique $boutique): int
+    {
+        return (int) $this->requetePerimetre($organisation, $boutique)
+            ->select('COUNT(j.id)')
+            ->andWhere('j.etat = :etat')
+            ->setParameter('etat', EtatJournee::Cloturee)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     // journées de l'organisation ; avec une boutique, seulement celles de cette boutique

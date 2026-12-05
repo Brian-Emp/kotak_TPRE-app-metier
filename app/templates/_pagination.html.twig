@@ -1,0 +1,12 @@
+{# attend : route, page, nombrePages #}
+{% if nombrePages > 1 %}
+    <p>
+        {% if page > 1 %}
+            <a href="{{ path(route, {page: page - 1}) }}">Page précédente</a>
+        {% endif %}
+        Page {{ page }} sur {{ nombrePages }}
+        {% if page < nombrePages %}
+            <a href="{{ path(route, {page: page + 1}) }}">Page suivante</a>
+        {% endif %}
+    </p>
+{% endif %}

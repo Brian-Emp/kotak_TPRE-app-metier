@@ -8,7 +8,9 @@ use App\Enum\EtatJournee;
 use App\Repository\JourneeRepository;
 use App\Repository\VentilationJourneeRepository;
 use App\Security\Voter\OrganisationVoter;
+use App\Service\Pagination;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -20,10 +22,16 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class ClotureController extends AbstractController
 {
     #[Route(name: 'app_clotures', methods: ['GET'])]
-    public function index(JourneeRepository $journeeRepository, #[CurrentUser] Utilisateur $utilisateur): Response
+    public function index(Request $request, Pagination $pagination, JourneeRepository $journeeRepository, #[CurrentUser] Utilisateur $utilisateur): Response
     {
+        $organisation = $utilisateur->getOrganisation();
+        $page = $pagination->lirePage($request);
+        $nombrePages = $pagination->nombrePages($page, $journeeRepository->compterCloturees($organisation, null));
+
         return $this->render('cloture/index.html.twig', [
-            'journees' => $journeeRepository->findClotureesPour($utilisateur->getOrganisation(), null),
+            'journees' => $journeeRepository->findClotureesPage($organisation, null, $page, Pagination::PAR_PAGE),
+            'page' => $page,
+            'nombrePages' => $nombrePages,
         ]);
     }
 
