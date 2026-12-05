@@ -2,13 +2,16 @@
 
 namespace App\Service;
 
+use App\Entity\AncrageCloture;
 use App\Entity\Journee;
 use App\Entity\Utilisateur;
 use App\Entity\VentilationJournee;
+use App\Enum\ChaineJournal;
 use App\Enum\EtatJournee;
 use App\Enum\EtatSession;
 use App\Enum\TypeVentilation;
 use App\Exception\RegleMetierException;
+use App\Repository\MouvementCaisseRepository;
 use App\Repository\SessionCaisseRepository;
 use App\Repository\VenteRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,6 +28,7 @@ class ClotureJournee
         private EntityManagerInterface $entityManager,
         private SessionCaisseRepository $sessionCaisseRepository,
         private VenteRepository $venteRepository,
+        private MouvementCaisseRepository $mouvementCaisseRepository,
     ) {
     }
 
@@ -36,7 +40,9 @@ class ClotureJournee
 
         // RM-04 : toutes les sessions de la journée doivent être clôturées
         $enCause = [];
+        $caisses = [];
         foreach ($this->sessionCaisseRepository->findParJournee($journee) as $session) {
+            $caisses[spl_object_id($session->getCaisse())] = $session->getCaisse();
             if ($session->getEtat() !== EtatSession::Cloturee) {
                 $enCause[] = sprintf(
                     '%s (%s) est %s',
@@ -83,9 +89,22 @@ class ClotureJournee
             ));
         }
 
+        // F-12 : fin de chaque chaîne des caisses de la journée, relevée au moment de la clôture
+        foreach ($caisses as $caisse) {
+            $derniereVente = $this->venteRepository->findDerniereDeLaCaisse($caisse);
+            if ($derniereVente !== null) {
+                $this->entityManager->persist(new AncrageCloture($journee, $caisse, ChaineJournal::Ventes, $derniereVente->getNumero(), $derniereVente->getCondense()));
+            }
+
+            $dernierMouvement = $this->mouvementCaisseRepository->findDerniereDeLaCaisse($caisse);
+            if ($dernierMouvement !== null) {
+                $this->entityManager->persist(new AncrageCloture($journee, $caisse, ChaineJournal::Mouvements, $dernierMouvement->getNumero(), $dernierMouvement->getCondense()));
+            }
+        }
+
         $journee->cloturer($auteur, $total, new \DateTimeImmutable());
 
-        // ventilations et clôture enregistrées ensemble : un seul flush
+        // ventilations, ancrages et clôture enregistrés ensemble : un seul flush
         $this->entityManager->flush();
     }
 

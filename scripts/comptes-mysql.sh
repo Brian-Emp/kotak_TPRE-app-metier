@@ -43,7 +43,7 @@ fi
     echo "REVOKE ALL PRIVILEGES, GRANT OPTION FROM '$APP'@'%';"
     for TABLE in $TABLES; do
         case "$TABLE" in
-            vente|ligne_vente|mouvement_caisse|ventilation_journee) DROITS="SELECT, INSERT" ;;
+            vente|ligne_vente|mouvement_caisse|ventilation_journee|ancrage_cloture) DROITS="SELECT, INSERT" ;;
             doctrine_migration_versions) DROITS="SELECT" ;;
             *) DROITS="SELECT, INSERT, UPDATE" ;;
         esac

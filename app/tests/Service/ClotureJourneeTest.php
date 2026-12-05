@@ -2,16 +2,26 @@
 
 namespace App\Tests\Service;
 
+use App\Entity\AncrageCloture;
 use App\Entity\Boutique;
 use App\Entity\Caisse;
 use App\Entity\Journee;
+use App\Entity\MouvementCaisse;
 use App\Entity\SessionCaisse;
 use App\Entity\Utilisateur;
+use App\Entity\Vente;
 use App\Entity\VentilationJournee;
+use App\Enum\ChaineJournal;
 use App\Enum\EtatJournee;
 use App\Enum\EtatSession;
+use App\Enum\ModeConsommation;
+use App\Enum\MoyenPaiement;
+use App\Enum\TypeMouvement;
+use App\Enum\TypeVente;
+use App\Service\Chainage;
 use App\Enum\TypeVentilation;
 use App\Exception\RegleMetierException;
+use App\Repository\MouvementCaisseRepository;
 use App\Repository\SessionCaisseRepository;
 use App\Repository\VenteRepository;
 use App\Service\ClotureJournee;
@@ -54,7 +64,7 @@ class ClotureJourneeTest extends TestCase
     }
 
     // journal simulé : à 5,5 %, 12,60 € de ventes puis une annulation de 2,60 €, soit 10,00 € net ; à 10 %, 5,00 €
-    private function creerService(array $sessions, int $totalVentes, int $totalLignes, EntityManagerInterface $entityManager): ClotureJournee
+    private function creerService(array $sessions, int $totalVentes, int $totalLignes, EntityManagerInterface $entityManager, ?Vente $derniereVente = null, ?MouvementCaisse $dernierMouvement = null): ClotureJournee
     {
         $sessionCaisseRepository = $this->createStub(SessionCaisseRepository::class);
         $sessionCaisseRepository->method('findParJournee')->willReturn($sessions);
@@ -72,7 +82,12 @@ class ClotureJourneeTest extends TestCase
             ['rayon' => 'Coin café', 'ttc' => '500', 'tva' => '45'],
         ]);
 
-        return new ClotureJournee($entityManager, $sessionCaisseRepository, $venteRepository);
+        $venteRepository->method('findDerniereDeLaCaisse')->willReturn($derniereVente);
+
+        $mouvementCaisseRepository = $this->createStub(MouvementCaisseRepository::class);
+        $mouvementCaisseRepository->method('findDerniereDeLaCaisse')->willReturn($dernierMouvement);
+
+        return new ClotureJournee($entityManager, $sessionCaisseRepository, $venteRepository, $mouvementCaisseRepository);
     }
 
     public function testRefusSiUneSessionNEstPasCloturee(): void
@@ -184,5 +199,34 @@ class ClotureJourneeTest extends TestCase
         } finally {
             $this->assertSame(EtatJournee::Ouverte, $this->journee->getEtat());
         }
+    }
+
+    public function testAncrageDeLaFinDeChaqueChaine(): void
+    {
+        $session = $this->creerSession('Caisse 1', 'Léa Fontaine', EtatSession::Cloturee);
+
+        $vente = new Vente($session, 42, Chainage::CONDENSE_INITIAL, new \DateTimeImmutable(), TypeVente::Vente, ModeConsommation::AEmporter, MoyenPaiement::Especes, 120);
+        $vente->sceller(str_repeat('a', 64));
+        $mouvement = new MouvementCaisse($session, 3, Chainage::CONDENSE_INITIAL, new \DateTimeImmutable(), TypeMouvement::Appoint, 2000, 'Monnaie');
+        $mouvement->sceller(str_repeat('b', 64));
+
+        $ancrages = [];
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('persist')->willReturnCallback(function (object $objet) use (&$ancrages) {
+            if ($objet instanceof AncrageCloture) {
+                $ancrages[] = $objet;
+            }
+        });
+
+        $this->creerService([$session], 1500, 1500, $entityManager, $vente, $mouvement)->cloturer($this->journee, $this->julien);
+
+        $this->assertCount(2, $ancrages);
+        $this->assertSame(ChaineJournal::Ventes, $ancrages[0]->getChaine());
+        $this->assertSame(42, $ancrages[0]->getDernierNumero());
+        $this->assertSame(str_repeat('a', 64), $ancrages[0]->getDernierCondense());
+        $this->assertSame(ChaineJournal::Mouvements, $ancrages[1]->getChaine());
+        $this->assertSame(3, $ancrages[1]->getDernierNumero());
+        $this->assertSame($session->getCaisse(), $ancrages[1]->getCaisse());
+        $this->assertSame($this->journee, $ancrages[1]->getJournee());
     }
 }
