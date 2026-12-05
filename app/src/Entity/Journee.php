@@ -12,6 +12,8 @@ use Symfony\Component\Uid\Uuid;
 
 #[ORM\Entity(repositoryClass: JourneeRepository::class)]
 #[ORM\UniqueConstraint(name: 'journee_unique', columns: ['boutique_id', 'date'])]
+// T-13 : chiffre du jour et de la veille, cherchés par date pour toutes les boutiques
+#[ORM\Index(name: 'journee_date_idx', columns: ['date'])]
 class Journee
 {
     #[ORM\Id]

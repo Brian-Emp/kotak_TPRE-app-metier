@@ -11,6 +11,8 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity(repositoryClass: SessionCaisseRepository::class)]
 #[ORM\UniqueConstraint(name: 'session_caisse_ouverte_unique', columns: ['caisse_ouverte'])]
 #[ORM\UniqueConstraint(name: 'session_utilisateur_ouvert_unique', columns: ['utilisateur_ouvert'])]
+// T-13 : le tableau de bord cherche les sessions non clôturées, rares parmi des milliers
+#[ORM\Index(name: 'session_caisse_etat_idx', columns: ['etat'])]
 class SessionCaisse
 {
     #[ORM\Id]
