@@ -5,6 +5,14 @@
 {% block body %}
     <h1>Clôtures</h1>
 
+    {% for message in app.flashes('erreur') %}
+        <p><strong>{{ message }}</strong></p>
+    {% endfor %}
+
+    {{ include('cloture/_export.html.twig', {depuis: 'clotures'}) }}
+
+    <h2>Journées clôturées</h2>
+
     <table>
         <thead>
             <tr>

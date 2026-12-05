@@ -50,6 +50,9 @@
     {% endfor %}
 
     <h2>Journées clôturées</h2>
+
+    {{ include('cloture/_export.html.twig', {depuis: 'journees'}) }}
+
     <table>
         <thead>
             <tr>
