@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Caisse;
 use App\Entity\Journee;
 use App\Entity\Organisation;
 use App\Entity\SessionCaisse;
@@ -21,6 +22,29 @@ class VenteRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Vente::class);
+    }
+
+    // toute la chaîne de la caisse, par numéro croissant, lue au fur et à mesure (sans tout charger en mémoire)
+    public function parcourirLaChaine(Caisse $caisse): iterable
+    {
+        return $this->createQueryBuilder('v')
+            ->andWhere('v.caisse = :caisse')
+            ->setParameter('caisse', $caisse->getId(), UuidType::NAME)
+            ->orderBy('v.numero')
+            ->getQuery()
+            ->toIterable();
+    }
+
+    // dernière écriture de la chaîne de la caisse, à lire sous le verrou de la caisse
+    public function findDerniereDeLaCaisse(Caisse $caisse): ?Vente
+    {
+        return $this->createQueryBuilder('v')
+            ->andWhere('v.caisse = :caisse')
+            ->setParameter('caisse', $caisse->getId(), UuidType::NAME)
+            ->orderBy('v.numero', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     public function findParSession(SessionCaisse $session): array

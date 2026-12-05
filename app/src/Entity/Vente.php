@@ -15,6 +15,7 @@ use Symfony\Component\Uid\Uuid;
 // RM-01 : le journal ne se modifie jamais, toutes les valeurs sont données au constructeur
 #[ORM\Entity(repositoryClass: VenteRepository::class)]
 #[ORM\UniqueConstraint(name: 'vente_annulee_unique', columns: ['vente_annulee_id'])]
+#[ORM\UniqueConstraint(name: 'vente_caisse_numero_unique', columns: ['caisse_id', 'numero'])]
 class Vente
 {
     #[ORM\Id]
@@ -26,6 +27,20 @@ class Vente
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     private SessionCaisse $session;
+
+    // F-12 : chaînage des ventes de la caisse, voir App\Service\Chainage
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    private Caisse $caisse;
+
+    #[ORM\Column]
+    private int $numero;
+
+    #[ORM\Column(length: 64)]
+    private string $condensePrecedent;
+
+    #[ORM\Column(length: 64)]
+    private string $condense;
 
     #[ORM\Column]
     private \DateTimeImmutable $horodatage;
@@ -56,6 +71,8 @@ class Vente
 
     public function __construct(
         SessionCaisse $session,
+        int $numero,
+        string $condensePrecedent,
         \DateTimeImmutable $horodatage,
         TypeVente $type,
         ModeConsommation $mode,
@@ -65,6 +82,9 @@ class Vente
         ?Vente $venteAnnulee = null,
     ) {
         $this->session = $session;
+        $this->caisse = $session->getCaisse();
+        $this->numero = $numero;
+        $this->condensePrecedent = $condensePrecedent;
         $this->horodatage = $horodatage;
         $this->type = $type;
         $this->mode = $mode;
@@ -83,6 +103,36 @@ class Vente
     public function getSession(): SessionCaisse
     {
         return $this->session;
+    }
+
+    public function getCaisse(): Caisse
+    {
+        return $this->caisse;
+    }
+
+    public function getNumero(): int
+    {
+        return $this->numero;
+    }
+
+    public function getCondensePrecedent(): string
+    {
+        return $this->condensePrecedent;
+    }
+
+    public function getCondense(): string
+    {
+        return $this->condense;
+    }
+
+    // le condensé porte sur les lignes, créées après la vente : il est posé une seule fois, ensuite il ne change plus
+    public function sceller(string $condense): void
+    {
+        if (isset($this->condense)) {
+            throw new \LogicException('Cette vente est déjà scellée.');
+        }
+
+        $this->condense = $condense;
     }
 
     public function getHorodatage(): \DateTimeImmutable

@@ -4,12 +4,14 @@ namespace App\Service;
 
 use App\Entity\Caisse;
 use App\Entity\LigneVente;
+use App\Entity\SessionCaisse;
 use App\Entity\Vente;
 use App\Enum\TypeVente;
 use App\Exception\RegleMetierException;
 use App\Repository\SessionCaisseRepository;
 use App\Repository\VenteRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 class AnnulationVente
@@ -18,6 +20,7 @@ class AnnulationVente
         private EntityManagerInterface $entityManager,
         private SessionCaisseRepository $sessionCaisseRepository,
         private VenteRepository $venteRepository,
+        private Chainage $chainage,
     ) {
     }
 
@@ -49,8 +52,28 @@ class AnnulationVente
             throw new RegleMetierException('Le motif ne doit pas dépasser 255 caractères.');
         }
 
+        // deux annulations au même moment : l'index unique de la base refuse la seconde
+        try {
+            return $this->entityManager->wrapInTransaction(fn(): Vente => $this->creerAnnulation($session, $vente, $motif));
+        } catch (UniqueConstraintViolationException $e) {
+            if (!str_contains($e->getMessage(), 'vente_annulee_unique')) {
+                throw $e;
+            }
+
+            throw new RegleMetierException('Cette vente est déjà annulée.', 409, $e);
+        }
+    }
+
+    // appelée dans la transaction : le verrou sur la caisse donne à l'annulation le rang suivant de la chaîne
+    private function creerAnnulation(SessionCaisse $session, Vente $vente, string $motif): Vente
+    {
+        $this->entityManager->lock($session->getCaisse(), LockMode::PESSIMISTIC_WRITE);
+        $derniere = $this->venteRepository->findDerniereDeLaCaisse($session->getCaisse());
+
         $annulation = new Vente(
             $session,
+            ($derniere?->getNumero() ?? 0) + 1,
+            $derniere?->getCondense() ?? Chainage::CONDENSE_INITIAL,
             new \DateTimeImmutable(),
             TypeVente::Annulation,
             $vente->getMode(),
@@ -75,14 +98,10 @@ class AnnulationVente
             );
         }
 
-        $this->entityManager->persist($annulation);
+        $annulation->sceller($this->chainage->condenseVente($annulation));
 
-        // deux annulations au même moment : l'index unique de la base refuse la seconde
-        try {
-            $this->entityManager->flush();
-        } catch (UniqueConstraintViolationException $e) {
-            throw new RegleMetierException('Cette vente est déjà annulée.', 409, $e);
-        }
+        $this->entityManager->persist($annulation);
+        $this->entityManager->flush();
 
         return $annulation;
     }

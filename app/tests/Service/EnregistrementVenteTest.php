@@ -10,6 +10,7 @@ use App\Entity\Rayon;
 use App\Entity\RegleTaux;
 use App\Entity\SessionCaisse;
 use App\Entity\TauxTva;
+use App\Entity\Vente;
 use App\Enum\EtatSession;
 use App\Enum\ModeConsommation;
 use App\Enum\MoyenPaiement;
@@ -17,7 +18,9 @@ use App\Exception\RegleMetierException;
 use App\Repository\ProduitRepository;
 use App\Repository\RegleTauxRepository;
 use App\Repository\SessionCaisseRepository;
+use App\Repository\VenteRepository;
 use App\Service\CalculTva;
+use App\Service\Chainage;
 use App\Service\EnregistrementVente;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -29,6 +32,7 @@ class EnregistrementVenteTest extends TestCase
     private Rayon $rayon;
     private CategorieFiscale $viennoiserie;
     private array $produitsParId = [];
+    private ?Vente $derniereVente = null;
 
     protected function setUp(): void
     {
@@ -88,12 +92,25 @@ class EnregistrementVenteTest extends TestCase
             fn(CategorieFiscale $categorie, ModeConsommation $mode) => $mode === ModeConsommation::AEmporter ? $this->creerRegle(55) : $this->creerRegle(100)
         );
 
+        // la dernière vente de la caisse est celle enregistrée juste avant dans le test
+        $venteRepository = $this->createStub(VenteRepository::class);
+        $venteRepository->method('findDerniereDeLaCaisse')->willReturnCallback(fn() => $this->derniereVente);
+
+        if ($entityManager === null) {
+            $entityManager = $this->createStub(EntityManagerInterface::class);
+        }
+        $entityManager->method('wrapInTransaction')->willReturnCallback(function (callable $travail) use ($entityManager) {
+            return $this->derniereVente = $travail($entityManager);
+        });
+
         return new EnregistrementVente(
-            $entityManager ?? $this->createStub(EntityManagerInterface::class),
+            $entityManager,
             $sessionCaisseRepository,
             $produitRepository,
             $regleTauxRepository,
             new CalculTva(),
+            $venteRepository,
+            new Chainage(),
         );
     }
 
@@ -178,5 +195,21 @@ class EnregistrementVenteTest extends TestCase
         $this->assertCount(2, $vente->getLignes());
         $this->assertSame(630, $vente->getTotalTtc());
         $this->assertSame($somme, $vente->getTotalTtc());
+    }
+
+    public function testLesVentesSeChainent(): void
+    {
+        $croissant = $this->creerProduit('Croissant au beurre', 120);
+        $service = $this->creerService($this->creerSessionOuverte());
+
+        $premiere = $service->enregistrer($this->caisse, ModeConsommation::AEmporter, MoyenPaiement::Especes, [[$croissant, 1]]);
+        $seconde = $service->enregistrer($this->caisse, ModeConsommation::AEmporter, MoyenPaiement::Especes, [[$croissant, 1]]);
+
+        $this->assertSame(1, $premiere->getNumero());
+        $this->assertSame(Chainage::CONDENSE_INITIAL, $premiere->getCondensePrecedent());
+        $this->assertSame(2, $seconde->getNumero());
+        $this->assertSame($premiere->getCondense(), $seconde->getCondensePrecedent());
+        $this->assertSame((new Chainage())->condenseVente($seconde), $seconde->getCondense());
+        $this->assertSame($this->caisse, $seconde->getCaisse());
     }
 }

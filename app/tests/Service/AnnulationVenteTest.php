@@ -17,6 +17,7 @@ use App\Exception\RegleMetierException;
 use App\Repository\SessionCaisseRepository;
 use App\Repository\VenteRepository;
 use App\Service\AnnulationVente;
+use App\Service\Chainage;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -49,7 +50,7 @@ class AnnulationVenteTest extends TestCase
         $produit = new Produit();
         $produit->setLibelle('Croissant au beurre');
 
-        $vente = new Vente($this->session, new \DateTimeImmutable(), TypeVente::Vente, ModeConsommation::AEmporter, MoyenPaiement::Especes, 240);
+        $vente = new Vente($this->session, 1, Chainage::CONDENSE_INITIAL, new \DateTimeImmutable(), TypeVente::Vente, ModeConsommation::AEmporter, MoyenPaiement::Especes, 240);
         new LigneVente($vente, $produit, 'Croissant au beurre', $rayon, 'Boulangerie-pâtisserie', 2, 120, 55, 240, 13);
 
         return $vente;
@@ -63,13 +64,24 @@ class AnnulationVenteTest extends TestCase
         $venteRepository = $this->createStub(VenteRepository::class);
         $venteRepository->method('findAnnulationDe')->willReturn($annulationExistante);
 
-        return new AnnulationVente($entityManager ?? $this->createStub(EntityManagerInterface::class), $sessionCaisseRepository, $venteRepository);
+        $venteRepository->method('findDerniereDeLaCaisse')->willReturn(null);
+
+        return new AnnulationVente($entityManager ?? $this->creerEntityManager(), $sessionCaisseRepository, $venteRepository, new Chainage());
+    }
+
+    // la transaction exécute directement le travail demandé
+    private function creerEntityManager(): EntityManagerInterface
+    {
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('wrapInTransaction')->willReturnCallback(fn(callable $travail) => $travail($entityManager));
+
+        return $entityManager;
     }
 
     public function testRefusDUneDoubleAnnulation(): void
     {
         $vente = $this->creerVente();
-        $dejaAnnulee = new Vente($this->session, new \DateTimeImmutable(), TypeVente::Annulation, ModeConsommation::AEmporter, MoyenPaiement::Especes, -240, 'Erreur de saisie', $vente);
+        $dejaAnnulee = new Vente($this->session, 1, Chainage::CONDENSE_INITIAL, new \DateTimeImmutable(), TypeVente::Annulation, ModeConsommation::AEmporter, MoyenPaiement::Especes, -240, 'Erreur de saisie', $vente);
 
         $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects($this->never())->method('flush');
@@ -117,6 +129,10 @@ class AnnulationVenteTest extends TestCase
         $this->assertSame(55, $ligne->getTauxValeur());
         $this->assertSame(-240, $ligne->getMontantTtc());
         $this->assertSame(-13, $ligne->getMontantTva());
+
+        // première écriture de la caisse dans ce test
+        $this->assertSame(1, $annulation->getNumero());
+        $this->assertSame(64, strlen($annulation->getCondense()));
 
         // la vente d'origine reste intacte
         $this->assertSame(240, $vente->getTotalTtc());

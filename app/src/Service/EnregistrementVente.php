@@ -12,6 +12,8 @@ use App\Exception\RegleMetierException;
 use App\Repository\ProduitRepository;
 use App\Repository\RegleTauxRepository;
 use App\Repository\SessionCaisseRepository;
+use App\Repository\VenteRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -23,6 +25,8 @@ class EnregistrementVente
         private ProduitRepository $produitRepository,
         private RegleTauxRepository $regleTauxRepository,
         private CalculTva $calculTva,
+        private VenteRepository $venteRepository,
+        private Chainage $chainage,
     ) {
     }
 
@@ -70,28 +74,45 @@ class EnregistrementVente
             $total += $montantTtc;
         }
 
-        $vente = new Vente($session, new \DateTimeImmutable(), TypeVente::Vente, $mode, $paiement, $total);
+        // le verrou sur la caisse fait attendre une seconde vente simultanée : chaque vente prend un rang différent
+        return $this->entityManager->wrapInTransaction(function () use ($session, $mode, $paiement, $total, $details): Vente {
+            $this->entityManager->lock($session->getCaisse(), LockMode::PESSIMISTIC_WRITE);
+            $derniere = $this->venteRepository->findDerniereDeLaCaisse($session->getCaisse());
 
-        // chaque ligne recopie le libellé, le prix, le rayon et le taux du moment, et se rattache à la vente
-        foreach ($details as [$produit, $quantite, $taux, $montantTtc, $montantTva]) {
-            new LigneVente(
-                $vente,
-                $produit,
-                $produit->getLibelle(),
-                $produit->getRayon(),
-                $produit->getRayon()->getLibelle(),
-                $quantite,
-                $produit->getPrixTtc(),
-                $taux,
-                $montantTtc,
-                $montantTva,
+            $vente = new Vente(
+                $session,
+                ($derniere?->getNumero() ?? 0) + 1,
+                $derniere?->getCondense() ?? Chainage::CONDENSE_INITIAL,
+                new \DateTimeImmutable(),
+                TypeVente::Vente,
+                $mode,
+                $paiement,
+                $total,
             );
-        }
 
-        // les lignes suivent la vente (cascade) : un seul flush, donc une seule transaction, tout ou rien
-        $this->entityManager->persist($vente);
-        $this->entityManager->flush();
+            // chaque ligne recopie le libellé, le prix, le rayon et le taux du moment, et se rattache à la vente
+            foreach ($details as [$produit, $quantite, $taux, $montantTtc, $montantTva]) {
+                new LigneVente(
+                    $vente,
+                    $produit,
+                    $produit->getLibelle(),
+                    $produit->getRayon(),
+                    $produit->getRayon()->getLibelle(),
+                    $quantite,
+                    $produit->getPrixTtc(),
+                    $taux,
+                    $montantTtc,
+                    $montantTva,
+                );
+            }
 
-        return $vente;
+            $vente->sceller($this->chainage->condenseVente($vente));
+
+            // les lignes suivent la vente (cascade) : tout ou rien
+            $this->entityManager->persist($vente);
+            $this->entityManager->flush();
+
+            return $vente;
+        });
     }
 }

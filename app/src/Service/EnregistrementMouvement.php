@@ -6,7 +6,9 @@ use App\Entity\Caisse;
 use App\Entity\MouvementCaisse;
 use App\Enum\TypeMouvement;
 use App\Exception\RegleMetierException;
+use App\Repository\MouvementCaisseRepository;
 use App\Repository\SessionCaisseRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 class EnregistrementMouvement
@@ -14,6 +16,8 @@ class EnregistrementMouvement
     public function __construct(
         private EntityManagerInterface $entityManager,
         private SessionCaisseRepository $sessionCaisseRepository,
+        private MouvementCaisseRepository $mouvementCaisseRepository,
+        private Chainage $chainage,
     ) {
     }
 
@@ -36,10 +40,26 @@ class EnregistrementMouvement
             throw new RegleMetierException('Le motif ne doit pas dépasser 255 caractères.');
         }
 
-        $mouvement = new MouvementCaisse($session, new \DateTimeImmutable(), $type, $montant, $motif);
-        $this->entityManager->persist($mouvement);
-        $this->entityManager->flush();
+        // même principe que pour les ventes, sur la chaîne des mouvements de la caisse
+        return $this->entityManager->wrapInTransaction(function () use ($session, $type, $montant, $motif): MouvementCaisse {
+            $this->entityManager->lock($session->getCaisse(), LockMode::PESSIMISTIC_WRITE);
+            $dernier = $this->mouvementCaisseRepository->findDerniereDeLaCaisse($session->getCaisse());
 
-        return $mouvement;
+            $mouvement = new MouvementCaisse(
+                $session,
+                ($dernier?->getNumero() ?? 0) + 1,
+                $dernier?->getCondense() ?? Chainage::CONDENSE_INITIAL,
+                new \DateTimeImmutable(),
+                $type,
+                $montant,
+                $motif,
+            );
+            $mouvement->sceller($this->chainage->condenseMouvement($mouvement));
+
+            $this->entityManager->persist($mouvement);
+            $this->entityManager->flush();
+
+            return $mouvement;
+        });
     }
 }
