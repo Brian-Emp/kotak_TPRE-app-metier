@@ -26,15 +26,13 @@ class Chainage
                 $ligne->getMontantTva(),
             ];
         }
-        // l'ordre de relecture des lignes en base n'est pas garanti : on les trie sur leur forme JSON
-        usort($lignes, fn(array $a, array $b) => strcmp($this->json($a), $this->json($b)));
 
-        return hash('sha256', $this->json([
+        return $this->condenseDesChampsVente(
             $vente->getCondensePrecedent(),
             $vente->getNumero(),
             (string) $vente->getCaisse()->getId(),
             (string) $vente->getSession()->getId(),
-            $this->horodatage($vente->getHorodatage()),
+            $vente->getHorodatage(),
             $vente->getType()->value,
             $vente->getMode()->value,
             $vente->getMoyenPaiement()->value,
@@ -42,20 +40,80 @@ class Chainage
             $vente->getMotif(),
             $vente->getVenteAnnulee() === null ? null : (string) $vente->getVenteAnnulee()->getId(),
             $lignes,
-        ]));
+        );
     }
 
     public function condenseMouvement(MouvementCaisse $mouvement): string
     {
-        return hash('sha256', $this->json([
+        return $this->condenseDesChampsMouvement(
             $mouvement->getCondensePrecedent(),
             $mouvement->getNumero(),
             (string) $mouvement->getCaisse()->getId(),
             (string) $mouvement->getSession()->getId(),
-            $this->horodatage($mouvement->getHorodatage()),
+            $mouvement->getHorodatage(),
             $mouvement->getType()->value,
             $mouvement->getMontant(),
             $mouvement->getMotif(),
+        );
+    }
+
+    /**
+     * Même calcul à partir des valeurs brutes : sert aussi au générateur d'historique, qui n'utilise pas les entités.
+     *
+     * @param array $lignes liste de [id produit, libellé, libellé du rayon, quantité, prix, taux, TTC, TVA]
+     */
+    public function condenseDesChampsVente(
+        string $condensePrecedent,
+        int $numero,
+        string $caisseId,
+        string $sessionId,
+        \DateTimeImmutable $horodatage,
+        string $type,
+        string $mode,
+        string $moyenPaiement,
+        int $totalTtc,
+        ?string $motif,
+        ?string $venteAnnuleeId,
+        array $lignes,
+    ): string {
+        // l'ordre de relecture des lignes en base n'est pas garanti : on les trie sur leur forme JSON
+        usort($lignes, fn(array $a, array $b) => strcmp($this->json($a), $this->json($b)));
+
+        return hash('sha256', $this->json([
+            $condensePrecedent,
+            $numero,
+            $caisseId,
+            $sessionId,
+            $this->horodatage($horodatage),
+            $type,
+            $mode,
+            $moyenPaiement,
+            $totalTtc,
+            $motif,
+            $venteAnnuleeId,
+            $lignes,
+        ]));
+    }
+
+    public function condenseDesChampsMouvement(
+        string $condensePrecedent,
+        int $numero,
+        string $caisseId,
+        string $sessionId,
+        \DateTimeImmutable $horodatage,
+        string $type,
+        int $montant,
+        string $motif,
+    ): string {
+        return hash('sha256', $this->json([
+            $condensePrecedent,
+            $numero,
+            $caisseId,
+            $sessionId,
+            $this->horodatage($horodatage),
+            $type,
+            $montant,
+            $motif,
         ]));
     }
 
