@@ -9,10 +9,12 @@ use App\Entity\SessionCaisse;
 use App\Entity\Vente;
 use App\Enum\EtatSession;
 use App\Enum\MoyenPaiement;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * @extends ServiceEntityRepository<Vente>
@@ -24,15 +26,74 @@ class VenteRepository extends ServiceEntityRepository
         parent::__construct($registry, Vente::class);
     }
 
-    // toute la chaîne de la caisse, par numéro croissant, lue au fur et à mesure (sans tout charger en mémoire)
-    public function parcourirLaChaine(Caisse $caisse): iterable
+    // plus grand numéro de la chaîne de la caisse, 0 si elle est vide
+    public function dernierNumero(Caisse $caisse): int
     {
-        return $this->createQueryBuilder('v')
-            ->andWhere('v.caisse = :caisse')
-            ->setParameter('caisse', $caisse->getId(), UuidType::NAME)
-            ->orderBy('v.numero')
-            ->getQuery()
-            ->toIterable();
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COALESCE(MAX(numero), 0) FROM vente WHERE caisse_id = ?',
+            [$caisse->getId()->toBinary()],
+            [ParameterType::BINARY],
+        );
+    }
+
+    /**
+     * Ventes de la caisse dont le numéro est compris entre $du et $au, avec leurs lignes, en deux requêtes
+     * et sans entités : valeurs brutes, dans l'ordre attendu par Chainage::condenseDesChampsVente.
+     */
+    public function findTrancheBrute(Caisse $caisse, int $du, int $au): array
+    {
+        $connexion = $this->getEntityManager()->getConnection();
+        $parametres = [$caisse->getId()->toBinary(), $du, $au];
+        $types = [ParameterType::BINARY, ParameterType::INTEGER, ParameterType::INTEGER];
+
+        $lignesParVente = [];
+        $lignes = $connexion->fetchAllAssociative(
+            'SELECT l.vente_id, l.produit_id, l.libelle, l.rayon_libelle, l.quantite, l.prix_unitaire_ttc, l.taux_valeur, l.montant_ttc, l.montant_tva
+             FROM ligne_vente l JOIN vente v ON v.id = l.vente_id
+             WHERE v.caisse_id = ? AND v.numero BETWEEN ? AND ?',
+            $parametres,
+            $types,
+        );
+        foreach ($lignes as $ligne) {
+            $lignesParVente[$ligne['vente_id']][] = [
+                Uuid::fromBinary($ligne['produit_id'])->toRfc4122(),
+                $ligne['libelle'],
+                $ligne['rayon_libelle'],
+                (int) $ligne['quantite'],
+                (int) $ligne['prix_unitaire_ttc'],
+                (int) $ligne['taux_valeur'],
+                (int) $ligne['montant_ttc'],
+                (int) $ligne['montant_tva'],
+            ];
+        }
+
+        $ventes = [];
+        $resultat = $connexion->fetchAllAssociative(
+            'SELECT id, numero, condense_precedent, condense, caisse_id, session_id, horodatage, type, mode, moyen_paiement, total_ttc, motif, vente_annulee_id
+             FROM vente WHERE caisse_id = ? AND numero BETWEEN ? AND ? ORDER BY numero',
+            $parametres,
+            $types,
+        );
+        foreach ($resultat as $vente) {
+            $ventes[] = [
+                'id' => Uuid::fromBinary($vente['id'])->toRfc4122(),
+                'numero' => (int) $vente['numero'],
+                'condensePrecedent' => $vente['condense_precedent'],
+                'condense' => $vente['condense'],
+                'caisse' => Uuid::fromBinary($vente['caisse_id'])->toRfc4122(),
+                'session' => Uuid::fromBinary($vente['session_id'])->toRfc4122(),
+                'horodatage' => new \DateTimeImmutable($vente['horodatage']),
+                'type' => $vente['type'],
+                'mode' => $vente['mode'],
+                'moyenPaiement' => $vente['moyen_paiement'],
+                'totalTtc' => (int) $vente['total_ttc'],
+                'motif' => $vente['motif'],
+                'venteAnnulee' => $vente['vente_annulee_id'] === null ? null : Uuid::fromBinary($vente['vente_annulee_id'])->toRfc4122(),
+                'lignes' => $lignesParVente[$vente['id']] ?? [],
+            ];
+        }
+
+        return $ventes;
     }
 
     // dernière écriture de la chaîne de la caisse, à lire sous le verrou de la caisse

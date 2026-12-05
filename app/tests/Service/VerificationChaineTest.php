@@ -19,7 +19,6 @@ use App\Repository\MouvementCaisseRepository;
 use App\Repository\VenteRepository;
 use App\Service\Chainage;
 use App\Service\VerificationChaine;
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 
 class VerificationChaineTest extends TestCase
@@ -78,17 +77,21 @@ class VerificationChaineTest extends TestCase
         $caisseRepository = $this->createStub(CaisseRepository::class);
         $caisseRepository->method('findByOrganisation')->willReturn([$this->session->getCaisse()]);
 
+        // les repositories rendent des valeurs brutes, par tranches de numéros
+        $ventesBrutes = array_map(fn(Vente $vente) => $this->venteBrute($vente), $ventes);
         $venteRepository = $this->createStub(VenteRepository::class);
-        $venteRepository->method('parcourirLaChaine')->willReturn($ventes);
+        $venteRepository->method('dernierNumero')->willReturn($this->dernierNumero($ventesBrutes));
+        $venteRepository->method('findTrancheBrute')->willReturnCallback(fn($caisse, int $du, int $au) => $this->tranche($ventesBrutes, $du, $au));
 
+        $mouvementsBruts = array_map(fn(MouvementCaisse $mouvement) => $this->mouvementBrut($mouvement), $mouvements);
         $mouvementCaisseRepository = $this->createStub(MouvementCaisseRepository::class);
-        $mouvementCaisseRepository->method('parcourirLaChaine')->willReturn($mouvements);
+        $mouvementCaisseRepository->method('dernierNumero')->willReturn($this->dernierNumero($mouvementsBruts));
+        $mouvementCaisseRepository->method('findTrancheBrute')->willReturnCallback(fn($caisse, int $du, int $au) => $this->tranche($mouvementsBruts, $du, $au));
 
         $ancrageClotureRepository = $this->createStub(AncrageClotureRepository::class);
         $ancrageClotureRepository->method('findParCaisseEtChaine')->willReturnCallback(fn($caisse, ChaineJournal $chaine) => $ancrages[$chaine->value] ?? []);
 
         $service = new VerificationChaine(
-            $this->createStub(EntityManagerInterface::class),
             $caisseRepository,
             $venteRepository,
             $mouvementCaisseRepository,
@@ -97,6 +100,58 @@ class VerificationChaineTest extends TestCase
         );
 
         return $service->verifier(new Organisation());
+    }
+
+    // mêmes valeurs que celles lues en base par VenteRepository::findTrancheBrute
+    private function venteBrute(Vente $vente): array
+    {
+        $lignes = [];
+        foreach ($vente->getLignes() as $ligne) {
+            $lignes[] = [(string) $ligne->getProduit()->getId(), $ligne->getLibelle(), $ligne->getRayonLibelle(), $ligne->getQuantite(), $ligne->getPrixUnitaireTtc(), $ligne->getTauxValeur(), $ligne->getMontantTtc(), $ligne->getMontantTva()];
+        }
+
+        return [
+            'id' => 'vente-' . $vente->getNumero(),
+            'numero' => $vente->getNumero(),
+            'condensePrecedent' => $vente->getCondensePrecedent(),
+            'condense' => $vente->getCondense(),
+            'caisse' => (string) $vente->getCaisse()->getId(),
+            'session' => (string) $vente->getSession()->getId(),
+            'horodatage' => $vente->getHorodatage(),
+            'type' => $vente->getType()->value,
+            'mode' => $vente->getMode()->value,
+            'moyenPaiement' => $vente->getMoyenPaiement()->value,
+            'totalTtc' => $vente->getTotalTtc(),
+            'motif' => $vente->getMotif(),
+            'venteAnnulee' => null,
+            'lignes' => $lignes,
+        ];
+    }
+
+    private function mouvementBrut(MouvementCaisse $mouvement): array
+    {
+        return [
+            'id' => 'mouvement-' . $mouvement->getNumero(),
+            'numero' => $mouvement->getNumero(),
+            'condensePrecedent' => $mouvement->getCondensePrecedent(),
+            'condense' => $mouvement->getCondense(),
+            'caisse' => (string) $mouvement->getCaisse()->getId(),
+            'session' => (string) $mouvement->getSession()->getId(),
+            'horodatage' => $mouvement->getHorodatage(),
+            'type' => $mouvement->getType()->value,
+            'montant' => $mouvement->getMontant(),
+            'motif' => $mouvement->getMotif(),
+        ];
+    }
+
+    private function dernierNumero(array $ecritures): int
+    {
+        return count($ecritures) === 0 ? 0 : max(array_column($ecritures, 'numero'));
+    }
+
+    private function tranche(array $ecritures, int $du, int $au): array
+    {
+        return array_values(array_filter($ecritures, fn(array $ecriture) => $ecriture['numero'] >= $du && $ecriture['numero'] <= $au));
     }
 
     private function ancrage(int $numero, string $condense): array
@@ -139,6 +194,7 @@ class VerificationChaineTest extends TestCase
         $this->assertSame('ventes', $anomalies[0]['chaine']);
         $this->assertSame('Croix-Rousse - Caisse 1', $anomalies[0]['caisse']);
         $this->assertSame('05/12/2026 10:00:02', $anomalies[0]['horodatage']);
+        $this->assertSame('vente-2', $anomalies[0]['id']);
     }
 
     public function testTrouDansLesNumeros(): void
@@ -196,5 +252,24 @@ class VerificationChaineTest extends TestCase
         $this->assertCount(1, $anomalies);
         $this->assertSame(VerificationChaine::FIN_DIFFERENTE, $anomalies[0]['type']);
         $this->assertSame(2, $anomalies[0]['numero']);
+    }
+
+    public function testChaineSurPlusieursTranches(): void
+    {
+        // 1 005 mouvements : deux tranches de 1 000 ; le n° 1 001, premier de la seconde tranche, a disparu
+        $mouvements = [];
+        $precedent = null;
+        for ($numero = 1; $numero <= 1005; $numero++) {
+            $precedent = $this->mouvement($numero, $precedent);
+            $mouvements[] = $precedent;
+        }
+        unset($mouvements[1000]);
+
+        $resultat = $this->verifier([], array_values($mouvements));
+
+        $this->assertSame(1004, $resultat['controlees']);
+        $this->assertCount(1, $resultat['anomalies']);
+        $this->assertSame(VerificationChaine::MANQUANTE, $resultat['anomalies'][0]['type']);
+        $this->assertSame(1002, $resultat['anomalies'][0]['numero']);
     }
 }

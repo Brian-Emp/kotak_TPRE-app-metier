@@ -2,15 +2,13 @@
 
 namespace App\Service;
 
-use App\Entity\MouvementCaisse;
+use App\Entity\Caisse;
 use App\Entity\Organisation;
-use App\Entity\Vente;
 use App\Enum\ChaineJournal;
 use App\Repository\AncrageClotureRepository;
 use App\Repository\CaisseRepository;
 use App\Repository\MouvementCaisseRepository;
 use App\Repository\VenteRepository;
-use Doctrine\ORM\EntityManagerInterface;
 
 // T-14 : relit chaque chaîne du journal et signale toute écriture supprimée ou modifiée en dehors de l'application
 class VerificationChaine
@@ -20,14 +18,13 @@ class VerificationChaine
     public const CONTENU_MODIFIE = 'contenu modifié';
     public const FIN_DIFFERENTE = 'fin de chaîne différente de la clôture';
 
-    // la mémoire est vidée toutes les 100 écritures
-    private const TAILLE_LOT = 100;
+    // écritures lues par tranches de numéros : deux requêtes par tranche de ventes, une par tranche de mouvements
+    private const TRANCHE = 1000;
 
     private int $controlees = 0;
     private array $anomalies = [];
 
     public function __construct(
-        private EntityManagerInterface $entityManager,
         private CaisseRepository $caisseRepository,
         private VenteRepository $venteRepository,
         private MouvementCaisseRepository $mouvementCaisseRepository,
@@ -44,7 +41,6 @@ class VerificationChaine
         $this->controlees = 0;
         $this->anomalies = [];
 
-        // libellés lus avant le premier clear, tant que les boutiques peuvent encore être chargées
         $caisses = [];
         foreach ($this->caisseRepository->findByOrganisation($organisation) as $caisse) {
             $caisses[] = [$caisse, $caisse->getBoutique()->getNom() . ' - ' . $caisse->getLibelle()];
@@ -54,13 +50,13 @@ class VerificationChaine
             $this->verifierChaine(
                 $libelle,
                 ChaineJournal::Ventes,
-                $this->venteRepository->parcourirLaChaine($caisse),
+                $this->ventes($caisse),
                 $this->ancrageClotureRepository->findParCaisseEtChaine($caisse, ChaineJournal::Ventes),
             );
             $this->verifierChaine(
                 $libelle,
                 ChaineJournal::Mouvements,
-                $this->mouvementCaisseRepository->parcourirLaChaine($caisse),
+                $this->mouvements($caisse),
                 $this->ancrageClotureRepository->findParCaisseEtChaine($caisse, ChaineJournal::Mouvements),
             );
         }
@@ -68,8 +64,53 @@ class VerificationChaine
         return ['controlees' => $this->controlees, 'anomalies' => $this->anomalies];
     }
 
+    // ventes de la caisse par numéro croissant, chacune avec son condensé recalculé sur les valeurs brutes
+    private function ventes(Caisse $caisse): \Generator
+    {
+        $dernier = $this->venteRepository->dernierNumero($caisse);
+        for ($du = 1; $du <= $dernier; $du += self::TRANCHE) {
+            foreach ($this->venteRepository->findTrancheBrute($caisse, $du, $du + self::TRANCHE - 1) as $vente) {
+                $vente['recalcule'] = $this->chainage->condenseDesChampsVente(
+                    $vente['condensePrecedent'],
+                    $vente['numero'],
+                    $vente['caisse'],
+                    $vente['session'],
+                    $vente['horodatage'],
+                    $vente['type'],
+                    $vente['mode'],
+                    $vente['moyenPaiement'],
+                    $vente['totalTtc'],
+                    $vente['motif'],
+                    $vente['venteAnnulee'],
+                    $vente['lignes'],
+                );
+                yield $vente;
+            }
+        }
+    }
+
+    private function mouvements(Caisse $caisse): \Generator
+    {
+        $dernier = $this->mouvementCaisseRepository->dernierNumero($caisse);
+        for ($du = 1; $du <= $dernier; $du += self::TRANCHE) {
+            foreach ($this->mouvementCaisseRepository->findTrancheBrute($caisse, $du, $du + self::TRANCHE - 1) as $mouvement) {
+                $mouvement['recalcule'] = $this->chainage->condenseDesChampsMouvement(
+                    $mouvement['condensePrecedent'],
+                    $mouvement['numero'],
+                    $mouvement['caisse'],
+                    $mouvement['session'],
+                    $mouvement['horodatage'],
+                    $mouvement['type'],
+                    $mouvement['montant'],
+                    $mouvement['motif'],
+                );
+                yield $mouvement;
+            }
+        }
+    }
+
     /**
-     * @param iterable<Vente|MouvementCaisse> $ecritures par numéro croissant
+     * @param iterable<array> $ecritures valeurs brutes par numéro croissant, avec le condensé recalculé
      * @param array $ancrages lignes [numero, condense, date]
      */
     private function verifierChaine(string $caisse, ChaineJournal $chaine, iterable $ecritures, array $ancrages): void
@@ -84,7 +125,7 @@ class VerificationChaine
 
         foreach ($ecritures as $ecriture) {
             $this->controlees++;
-            $numero = $ecriture->getNumero();
+            $numero = $ecriture['numero'];
 
             // après un trou, le lien avec l'écriture précédente est forcément rompu : on ne le signale pas deux fois
             if ($numero !== $numeroAttendu) {
@@ -92,28 +133,23 @@ class VerificationChaine
                     ? sprintf('le numéro %d est absent avant cette écriture', $numeroAttendu)
                     : sprintf('les numéros %d à %d sont absents avant cette écriture', $numeroAttendu, $numero - 1);
                 $this->signaler(self::MANQUANTE, $caisse, $chaine, $numero, $ecriture, $detail);
-            } elseif ($ecriture->getCondensePrecedent() !== $condensePrecedent) {
+            } elseif ($ecriture['condensePrecedent'] !== $condensePrecedent) {
                 $this->signaler(self::MAILLON_ROMPU, $caisse, $chaine, $numero, $ecriture, 'le condensé précédent ne correspond pas à l\'écriture précédente');
             }
 
-            $recalcule = $ecriture instanceof Vente ? $this->chainage->condenseVente($ecriture) : $this->chainage->condenseMouvement($ecriture);
-            if ($recalcule !== $ecriture->getCondense()) {
+            if ($ecriture['recalcule'] !== $ecriture['condense']) {
                 $this->signaler(self::CONTENU_MODIFIE, $caisse, $chaine, $numero, $ecriture, 'le condensé recalculé diffère du condensé enregistré');
             }
 
             foreach ($ancragesParNumero[$numero] ?? [] as $ancrage) {
-                if ($ancrage['condense'] !== $ecriture->getCondense()) {
+                if ($ancrage['condense'] !== $ecriture['condense']) {
                     $this->signaler(self::FIN_DIFFERENTE, $caisse, $chaine, $numero, $ecriture, sprintf('le condensé diffère de celui relevé à la clôture du %s', $ancrage['date']->format('d/m/Y')));
                 }
             }
             unset($ancragesParNumero[$numero]);
 
             $numeroAttendu = $numero + 1;
-            $condensePrecedent = $ecriture->getCondense();
-
-            if ($this->controlees % self::TAILLE_LOT === 0) {
-                $this->entityManager->clear();
-            }
+            $condensePrecedent = $ecriture['condense'];
         }
 
         // ancrages dont l'écriture n'a pas été rencontrée : elle a disparu depuis la clôture
@@ -124,15 +160,15 @@ class VerificationChaine
         }
     }
 
-    private function signaler(string $type, string $caisse, ChaineJournal $chaine, int $numero, Vente|MouvementCaisse|null $ecriture, string $detail): void
+    private function signaler(string $type, string $caisse, ChaineJournal $chaine, int $numero, ?array $ecriture, string $detail): void
     {
         $this->anomalies[] = [
             'type' => $type,
             'caisse' => $caisse,
             'chaine' => $chaine->value,
             'numero' => $numero,
-            'id' => $ecriture === null ? null : (string) $ecriture->getId(),
-            'horodatage' => $ecriture?->getHorodatage()->format('d/m/Y H:i:s'),
+            'id' => $ecriture['id'] ?? null,
+            'horodatage' => isset($ecriture['horodatage']) ? $ecriture['horodatage']->format('d/m/Y H:i:s') : null,
             'detail' => $detail,
         ];
     }
