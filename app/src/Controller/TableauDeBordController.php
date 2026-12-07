@@ -98,6 +98,8 @@ final class TableauDeBordController extends AbstractController
             $journeesDeLaVeille[(string) $journee->getBoutique()->getId()] = $journee;
         }
 
+        // montants en centimes (entiers) à côté de leur texte affiché ; les totaux sont calculés ici, jamais dans la page
+        $sessionsBloquees = 0;
         $caissesParBoutique = [];
         foreach ($this->caisseRepository->findPourOuverture($organisation, null, false) as $caisse) {
             $session = $sessionsParCaisse[(string) $caisse->getId()] ?? null;
@@ -106,18 +108,27 @@ final class TableauDeBordController extends AbstractController
 
             if ($session === null) {
                 $etat = 'libre';
+                $etatCode = 'libre';
+                $tenue = '-';
             } else {
                 $idSession = (string) $session->getId();
-                $total = $this->euros($totauxParSession[$idSession] ?? 0);
-                $etat = match ($session->getEtat()) {
-                    EtatSession::Ouverte => sprintf('ouverte par %s depuis %s', $session->getUtilisateur()->getNom(), $session->getOuverteLe()->format('H\hi')),
-                    EtatSession::Comptee => 'comptée',
-                    default => 'bloquée',
+                $total = $totauxParSession[$idSession] ?? 0;
+                $etatCode = $session->getEtat()->value;
+                [$etat, $tenue] = match ($session->getEtat()) {
+                    EtatSession::Ouverte => [
+                        sprintf('ouverte par %s depuis %s', $session->getUtilisateur()->getNom(), $session->getOuverteLe()->format('H\\hi')),
+                        sprintf('%s · depuis %s', $session->getUtilisateur()->getNom(), $session->getOuverteLe()->format('H\\hi')),
+                    ],
+                    EtatSession::Comptee => ['comptée', 'Comptage déclaré, clôture à faire'],
+                    default => ['bloquée', 'Écart à justifier'],
                 };
+                if ($session->getEtat() === EtatSession::Bloquee) {
+                    $sessionsBloquees++;
+                }
 
                 // même calcul que CalculTheorique : fond + espèces encaissées + appoints - prélèvements
                 if ($session->getEtat() === EtatSession::Ouverte) {
-                    $theorique = $this->euros($session->getFondInitial() + ($especesParSession[$idSession] ?? 0) + ($soldesParSession[$idSession] ?? 0));
+                    $theorique = $session->getFondInitial() + ($especesParSession[$idSession] ?? 0) + ($soldesParSession[$idSession] ?? 0);
                 }
             }
 
@@ -125,35 +136,62 @@ final class TableauDeBordController extends AbstractController
                 'id' => (string) $caisse->getId(),
                 'libelle' => $caisse->getLibelle(),
                 'etat' => $etat,
-                'theorique' => $theorique,
-                'total' => $total,
+                'etatCode' => $etatCode,
+                'tenue' => $tenue,
+                'theorique' => $theorique === null ? null : $this->euros($theorique),
+                'theoriqueCentimes' => $theorique,
+                'total' => $total === null ? null : $this->euros($total),
+                'totalCentimes' => $total,
             ];
         }
 
+        $totalDuJour = 0;
+        $totalDeLaVeille = 0;
+        $veilleIncomplete = false;
         $boutiques = [];
         foreach ($this->boutiqueRepository->findByOrganisation($organisation) as $boutique) {
             $id = (string) $boutique->getId();
 
             $veille = $journeesDeLaVeille[$id] ?? null;
+            $veilleCentimes = null;
             if ($veille === null) {
                 $chiffreDeLaVeille = 'aucune activité';
             } elseif ($veille->getEtat() === EtatJournee::Cloturee) {
-                $chiffreDeLaVeille = $this->euros($veille->getTotalTtc());
+                $veilleCentimes = $veille->getTotalTtc();
+                $chiffreDeLaVeille = $this->euros($veilleCentimes);
+                $totalDeLaVeille += $veilleCentimes;
             } else {
                 $chiffreDeLaVeille = 'journée non clôturée';
+                $veilleIncomplete = true;
             }
+
+            $jourCentimes = $chiffresDuJour[$id] ?? 0;
+            $totalDuJour += $jourCentimes;
 
             $boutiques[] = [
                 'id' => $id,
                 'nom' => $boutique->getNom(),
-                'chiffreDuJour' => $this->euros($chiffresDuJour[$id] ?? 0),
+                'chiffreDuJour' => $this->euros($jourCentimes),
+                'chiffreDuJourCentimes' => $jourCentimes,
                 'chiffreDeLaVeille' => $chiffreDeLaVeille,
+                'chiffreDeLaVeilleCentimes' => $veilleCentimes,
                 'caisses' => $caissesParBoutique[$id] ?? [],
             ];
         }
 
+        $maintenant = new \DateTimeImmutable();
+
         return [
-            'miseAJour' => (new \DateTimeImmutable())->format('H:i:s'),
+            'miseAJour' => $maintenant->format('H:i:s'),
+            'miseAJourTexte' => $maintenant->format('H\\hi'),
+            'totaux' => [
+                'jourCentimes' => $totalDuJour,
+                'jour' => $this->euros($totalDuJour),
+                'veilleCentimes' => $totalDeLaVeille,
+                'veille' => $this->euros($totalDeLaVeille),
+                'veilleIncomplete' => $veilleIncomplete,
+                'sessionsBloquees' => $sessionsBloquees,
+            ],
             'boutiques' => $boutiques,
         ];
     }

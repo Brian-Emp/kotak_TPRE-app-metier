@@ -6,43 +6,82 @@
     <script src="/js/tableau-de-bord.js" defer></script>
 {% endblock %}
 
+{# montants, totaux et présentation des états fournis par TableauDeBordController : la page n'additionne rien #}
+{% set libellesEtats = {'libre': 'Libre', 'ouverte': 'Ouverte', 'comptee': 'Comptée', 'bloquee': 'Bloquée'} %}
+{% set jours = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'] %}
+{% set mois = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}
+
 {% block body %}
-    <h1>Tableau de bord</h1>
+    <div id="tableau-de-bord" data-url="{{ path('app_tableau_de_bord_donnees') }}" data-mise-a-jour="{{ donnees.miseAJourTexte }}">
+        <div class="entete-page">
+            <div>
+                <h1>Tableau de bord</h1>
+                <p class="sous-titre">
+                    {{ jours['now'|date('N')] }} {{ 'now'|date('j') }} {{ mois['now'|date('n')] }} {{ 'now'|date('Y') }}
+                    · mis à jour à <span id="mise-a-jour">{{ donnees.miseAJourTexte }}</span>
+                </p>
+            </div>
+            <div class="entete-actions">
+                <a class="bouton bouton-secondaire" href="{{ path('app_tableau_de_bord_integrite') }}">Contrôler l'intégrité</a>
+            </div>
+        </div>
 
-    <p><a href="{{ path('app_tableau_de_bord_integrite') }}">Contrôler l'intégrité du journal</a></p>
-
-    <div id="tableau-de-bord" data-url="{{ path('app_tableau_de_bord_donnees') }}">
-        <p>Dernière mise à jour : <span id="mise-a-jour">{{ donnees.miseAJour }}</span></p>
+        <div class="chiffres">
+            <div class="chiffre">
+                <p class="chiffre-libelle">Chiffre du jour</p>
+                <p class="chiffre-valeur" id="total-jour">{{ donnees.totaux.jour }}</p>
+                <p class="chiffre-detail">{{ donnees.boutiques|length }} boutique{{ donnees.boutiques|length > 1 ? 's' }}, ventes en cours comprises</p>
+            </div>
+            <div class="chiffre">
+                <p class="chiffre-libelle">Hier, journées clôturées</p>
+                <p class="chiffre-valeur" id="total-veille">{{ donnees.totaux.veille }}</p>
+                <p class="chiffre-detail" id="detail-veille">{{ donnees.totaux.veilleIncomplete ? 'Une journée n\'est pas encore clôturée' : 'Montants figés à la clôture' }}</p>
+            </div>
+            <div class="chiffre{{ donnees.totaux.sessionsBloquees > 0 ? ' chiffre-alerte' }}" id="carte-bloquees">
+                <p class="chiffre-libelle">Sessions bloquées</p>
+                <p class="chiffre-valeur" id="sessions-bloquees">{{ donnees.totaux.sessionsBloquees }}</p>
+                <p class="chiffre-detail">Écarts au-dessus du seuil, à justifier</p>
+            </div>
+        </div>
 
         {% for boutique in donnees.boutiques %}
-            <h2>{{ boutique.nom }}</h2>
-            <p>Chiffre du jour : <span id="boutique-{{ boutique.id }}-jour">{{ boutique.chiffreDuJour }}</span></p>
-            <p>Chiffre de la veille : <span id="boutique-{{ boutique.id }}-veille">{{ boutique.chiffreDeLaVeille }}</span></p>
-
-            <table>
-                <thead>
-                    <tr>
-                        <th>Caisse</th>
-                        <th>État</th>
-                        <th>Théorique espèces</th>
-                        <th>Total encaissé par la session</th>
-                    </tr>
-                </thead>
-                <tbody>
-                {% for caisse in boutique.caisses %}
-                    <tr>
-                        <td>{{ caisse.libelle }}</td>
-                        <td id="caisse-{{ caisse.id }}-etat">{{ caisse.etat }}</td>
-                        <td id="caisse-{{ caisse.id }}-theorique">{{ caisse.theorique ?? '-' }}</td>
-                        <td id="caisse-{{ caisse.id }}-total">{{ caisse.total ?? '-' }}</td>
-                    </tr>
-                {% else %}
-                    <tr>
-                        <td colspan="4">Aucune caisse active</td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
+            <section class="carte">
+                <div class="carte-entete">
+                    <h2 class="carte-titre">{{ boutique.nom }}</h2>
+                    <p class="carte-info">
+                        Chiffre du jour <strong id="boutique-{{ boutique.id }}-jour">{{ boutique.chiffreDuJour }}</strong>
+                        · hier <span id="boutique-{{ boutique.id }}-veille">{{ boutique.chiffreDeLaVeille }}</span>
+                    </p>
+                </div>
+                <div class="tableau-conteneur">
+                    <table class="tableau">
+                        <thead>
+                            <tr>
+                                <th>Caisse</th>
+                                <th>État</th>
+                                <th>Tenue par</th>
+                                <th class="montant">Théorique espèces</th>
+                                <th class="montant">Encaissé</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for caisse in boutique.caisses %}
+                            <tr>
+                                <td>{{ caisse.libelle }}</td>
+                                <td><span class="etiquette etat-{{ caisse.etatCode }}" id="caisse-{{ caisse.id }}-etat">{{ libellesEtats[caisse.etatCode] }}</span></td>
+                                <td id="caisse-{{ caisse.id }}-tenue">{{ caisse.tenue }}</td>
+                                <td class="montant" id="caisse-{{ caisse.id }}-theorique">{{ caisse.theorique ?? '-' }}</td>
+                                <td class="montant" id="caisse-{{ caisse.id }}-total">{{ caisse.total ?? '-' }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="vide">Aucune caisse active</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         {% endfor %}
     </div>
 {% endblock %}

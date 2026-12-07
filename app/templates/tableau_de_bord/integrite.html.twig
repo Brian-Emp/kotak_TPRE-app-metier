@@ -3,42 +3,63 @@
 {% block title %}Intégrité du journal - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Intégrité du journal</h1>
+    <a class="lien-retour" href="{{ path('app_tableau_de_bord') }}">← Retour au tableau de bord</a>
 
-    <p>Contrôle effectué le {{ controleLe|date('d/m/Y à H:i:s') }}.</p>
+    <div class="entete-page">
+        <div>
+            <h1>Intégrité du journal</h1>
+            <p class="sous-titre">Contrôle du chaînage des ventes et des mouvements de chaque caisse, effectué le {{ controleLe|date('d/m/Y') }} à {{ controleLe|date('H\\hi') }}.</p>
+        </div>
+        <div class="entete-actions">
+            <a class="bouton bouton-secondaire" href="{{ path('app_tableau_de_bord_integrite') }}">Relancer le contrôle</a>
+        </div>
+    </div>
 
     {% if resultat.anomalies is empty %}
-        <p>Chaîne intacte ({{ resultat.controlees }} écritures contrôlées).</p>
+        <div class="resultat-integre" role="status">
+            <div>
+                <p class="resultat-titre">Chaîne intacte</p>
+                <p>{{ resultat.controlees|number_format(0, ',', ' ') }} écritures contrôlées, aucune modification ni suppression détectée.</p>
+            </div>
+        </div>
     {% else %}
-        <p>{{ resultat.anomalies|length }} anomalie(s) sur {{ resultat.controlees }} écritures contrôlées.</p>
+        <div class="resultat-anomalies" role="alert">
+            <p class="resultat-titre">{{ resultat.anomalies|length }} anomalie{{ resultat.anomalies|length > 1 ? 's' }} détectée{{ resultat.anomalies|length > 1 ? 's' }}</p>
+            <p>Sur {{ resultat.controlees|number_format(0, ',', ' ') }} écritures contrôlées. Le journal a été modifié en dehors de l'application.</p>
+        </div>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Anomalie</th>
-                    <th>Caisse</th>
-                    <th>Chaîne</th>
-                    <th>Numéro</th>
-                    <th>Écriture</th>
-                    <th>Horodatage</th>
-                    <th>Détail</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for anomalie in resultat.anomalies %}
-                <tr>
-                    <td>{{ anomalie.type }}</td>
-                    <td>{{ anomalie.caisse }}</td>
-                    <td>{{ anomalie.chaine }}</td>
-                    <td>{{ anomalie.numero }}</td>
-                    <td>{{ anomalie.id ?? '-' }}</td>
-                    <td>{{ anomalie.horodatage ?? '-' }}</td>
-                    <td>{{ anomalie.detail }}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+        <section class="carte">
+            <div class="carte-entete">
+                <h2 class="carte-titre">Anomalies</h2>
+            </div>
+            <div class="tableau-conteneur">
+                <table class="tableau tableau-anomalies">
+                    <thead>
+                        <tr>
+                            <th>Anomalie</th>
+                            <th>Caisse</th>
+                            <th>Chaîne</th>
+                            <th class="montant">Numéro</th>
+                            <th>Écriture</th>
+                            <th>Horodatage</th>
+                            <th>Détail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for anomalie in resultat.anomalies %}
+                        <tr>
+                            <td>{{ anomalie.type }}</td>
+                            <td>{{ anomalie.caisse }}</td>
+                            <td>{{ anomalie.chaine }}</td>
+                            <td class="montant">{{ anomalie.numero }}</td>
+                            <td class="identifiant">{{ anomalie.id ?? '-' }}</td>
+                            <td>{{ anomalie.horodatage ?? '-' }}</td>
+                            <td>{{ anomalie.detail }}</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
     {% endif %}
-
-    <p><a href="{{ path('app_tableau_de_bord') }}">Retour au tableau de bord</a></p>
 {% endblock %}
