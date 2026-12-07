@@ -1,0 +1,50 @@
+{# thème des formulaires : libellé au-dessus, champ pleine largeur, erreur en rouge sous le champ #}
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_row_render -%}
+    {%- set case = 'checkbox' in block_prefixes -%}
+    {%- set classes = ['champ'] -%}
+    {%- if case -%}{%- set classes = classes|merge(['champ-case']) -%}{%- endif -%}
+    {%- if errors|length > 0 -%}{%- set classes = classes|merge(['champ-erreur']) -%}{%- endif -%}
+    {%- if row_attr.class is defined -%}{%- set classes = classes|merge([row_attr.class]) -%}{%- endif -%}
+    <div class="{{ classes|join(' ') }}">
+        {%- if case -%}
+            {{- form_widget(form, widget_attr) -}}
+            {{- form_label(form) -}}
+        {%- else -%}
+            {{- form_label(form) -}}
+            {{- form_widget(form, widget_attr) -}}
+        {%- endif -%}
+        {{- form_errors(form) -}}
+        {{- form_help(form) -}}
+    </div>
+{%- endblock form_row_render -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        {%- if compound -%}
+            <div class="formulaire-erreurs" role="alert">
+                {%- for error in errors -%}
+                    <p>{{ error.message }}</p>
+                {%- endfor -%}
+            </div>
+        {%- else -%}
+            {%- for error in errors -%}
+                <p class="champ-message-erreur" id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</p>
+            {%- endfor -%}
+        {%- endif -%}
+    {%- endif -%}
+{%- endblock form_errors -%}
+
+{%- block form_help -%}
+    {%- if help is not empty -%}
+        <p id="{{ id }}_help" class="champ-aide">{{ help|trans(help_translation_parameters, translation_domain) }}</p>
+    {%- endif -%}
+{%- endblock form_help -%}
+
+{%- block money_widget -%}
+    <div class="champ-monnaie">
+        {{- block('form_widget_simple') -}}
+        <span aria-hidden="true">€</span>
+    </div>
+{%- endblock money_widget -%}

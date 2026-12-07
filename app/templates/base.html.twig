@@ -2,43 +2,107 @@
 <html lang="fr">
     <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block title %}Kotak - Gestion de caisses{% endblock %}</title>
+        <link rel="stylesheet" href="/css/kotak.css">
         {% block stylesheets %}
         {% endblock %}
 
         {% block javascripts %}
         {% endblock %}
-
     </head>
     <body>
-        {% if app.user %}
-            <nav>
-                <a href="{{ path('app_accueil') }}">Accueil</a>
-                {% if is_granted('ROLE_CAISSIER') %}
-                    <a href="{{ path('app_ma_caisse') }}">Ma caisse</a>
-                {% endif %}
-                {% if is_granted('ROLE_RESPONSABLE') %}
-                    <a href="{{ path('app_ecarts') }}">Écarts à justifier</a>
-                    <a href="{{ path('app_journees') }}">Journées</a>
-                {% endif %}
-                {% if is_granted('ROLE_COMPTABLE') %}
-                    <a href="{{ path('app_clotures') }}">Clôtures</a>
+        {% block page %}
+            {% if app.user %}
+                {% set route = app.request.attributes.get('_route') ?? '' %}
+                {% set roles = app.user.roles %}
+
+                {# liens du menu : [préfixe des routes, adresse, libellé] ; null marque un séparateur #}
+                {% set liens = [] %}
+                {% if is_granted('ROLE_EDITEUR') %}
+                    {% set liens = liens|merge([['app_editeur', path('app_editeur'), 'Organisations']]) %}
                 {% endif %}
                 {% if is_granted('ROLE_GERANTE') %}
-                    <a href="{{ path('app_tableau_de_bord') }}">Tableau de bord</a>
-                    <a href="{{ path('app_boutique_index') }}">Boutiques</a>
-                    <a href="{{ path('app_rayon_index') }}">Rayons</a>
-                    <a href="{{ path('app_caisse_index') }}">Caisses</a>
-                    <a href="{{ path('app_produit_index') }}">Produits</a>
-                    <a href="{{ path('app_utilisateur_index') }}">Utilisateurs</a>
+                    {% set liens = liens|merge([
+                        ['app_tableau_de_bord', path('app_tableau_de_bord'), 'Tableau de bord'],
+                        ['app_journee', path('app_journees'), 'Journées'],
+                        ['app_ecart', path('app_ecarts'), 'Écarts à justifier'],
+                        ['app_cloture', path('app_clotures'), 'Clôtures'],
+                        ['app_ma_caisse', path('app_ma_caisse'), 'Ma caisse'],
+                        null,
+                        ['app_boutique', path('app_boutique_index'), 'Boutiques'],
+                        ['app_rayon', path('app_rayon_index'), 'Rayons'],
+                        ['app_caisse_', path('app_caisse_index'), 'Caisses'],
+                        ['app_produit', path('app_produit_index'), 'Produits'],
+                        ['app_utilisateur', path('app_utilisateur_index'), 'Utilisateurs'],
+                    ]) %}
+                {% else %}
+                    {% if is_granted('ROLE_CAISSIER') %}
+                        {% set liens = liens|merge([['app_ma_caisse', path('app_ma_caisse'), 'Ma caisse']]) %}
+                    {% endif %}
+                    {% if is_granted('ROLE_RESPONSABLE') %}
+                        {% set liens = liens|merge([
+                            ['app_journee', path('app_journees'), 'Journées'],
+                            ['app_ecart', path('app_ecarts'), 'Écarts à justifier'],
+                        ]) %}
+                    {% endif %}
+                    {% if is_granted('ROLE_COMPTABLE') %}
+                        {% set liens = liens|merge([['app_cloture', path('app_clotures'), 'Clôtures']]) %}
+                    {% endif %}
                 {% endif %}
-                {% if is_granted('ROLE_EDITEUR') %}
-                    <a href="{{ path('app_editeur') }}">Organisations</a>
+
+                {% if 'ROLE_EDITEUR' in roles %}
+                    {% set libelleRole = 'Éditeur' %}
+                {% elseif 'ROLE_GERANTE' in roles %}
+                    {% set libelleRole = 'Gérante' %}
+                {% elseif 'ROLE_RESPONSABLE' in roles %}
+                    {% set libelleRole = 'Responsable' %}
+                {% elseif 'ROLE_COMPTABLE' in roles %}
+                    {% set libelleRole = 'Comptable' %}
+                {% else %}
+                    {% set libelleRole = 'Caissier' %}
                 {% endif %}
-                <span>{{ app.user.nom }}</span>
-                <a href="{{ path('app_logout') }}">Se déconnecter</a>
-            </nav>
-        {% endif %}
-        {% block body %}{% endblock %}
+                {% if app.user.boutique %}
+                    {% set rattachement = app.user.boutique.nom %}
+                {% elseif app.user.organisation %}
+                    {% set rattachement = app.user.organisation.raisonSociale %}
+                {% else %}
+                    {% set rattachement = 'Kotak' %}
+                {% endif %}
+
+                <div class="cadre">
+                    <nav class="menu" aria-label="Menu principal">
+                        <a class="menu-marque" href="{{ path('app_accueil') }}">Kotak</a>
+                        <ul class="menu-liens">
+                            {% for lien in liens %}
+                                {% if lien is null %}
+                                    <li class="menu-separateur" aria-hidden="true"></li>
+                                {% else %}
+                                    {% set actif = route starts with lien[0] %}
+                                    <li>
+                                        <a class="menu-lien{{ actif ? ' menu-lien-actif' }}" href="{{ lien[1] }}"{% if actif %} aria-current="page"{% endif %}>{{ lien[2] }}</a>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+                        </ul>
+                        <div class="menu-pied">
+                            <div class="menu-utilisateur">{{ app.user.nom }}</div>
+                            <div class="menu-role">{{ libelleRole }} · {{ rattachement }}</div>
+                            <a href="{{ path('app_logout') }}">Se déconnecter</a>
+                        </div>
+                    </nav>
+                    <main class="contenu">
+                        {{ include('_messages.html.twig') }}
+                        {% block body %}{% endblock %}
+                    </main>
+                </div>
+            {% else %}
+                <main class="contenu">
+                    {{ include('_messages.html.twig') }}
+                    {{ block('body') }}
+                </main>
+            {% endif %}
+        {% endblock %}
     </body>
 </html>
+

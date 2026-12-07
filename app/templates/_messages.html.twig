@@ -1,0 +1,13 @@
+{# messages flash, en bandeau en haut du contenu #}
+{% set succes = app.flashes('succes') %}
+{% set erreurs = app.flashes('erreur') %}
+{% if succes is not empty or erreurs is not empty %}
+    <div class="messages">
+        {% for message in succes %}
+            <p class="message message-succes" role="status">{{ message }}</p>
+        {% endfor %}
+        {% for message in erreurs %}
+            <p class="message message-erreur" role="alert">{{ message }}</p>
+        {% endfor %}
+    </div>
+{% endif %}

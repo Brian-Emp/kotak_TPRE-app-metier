@@ -1,12 +1,14 @@
-{# attend : route, page, nombrePages #}
+{# barre de pagination en bas d'une carte ; attend : route, page, nombrePages #}
 {% if nombrePages > 1 %}
-    <p>
-        {% if page > 1 %}
-            <a href="{{ path(route, {page: page - 1}) }}">Page précédente</a>
-        {% endif %}
-        Page {{ page }} sur {{ nombrePages }}
-        {% if page < nombrePages %}
-            <a href="{{ path(route, {page: page + 1}) }}">Page suivante</a>
-        {% endif %}
-    </p>
+    <nav class="pagination" aria-label="Pagination">
+        <span>Page {{ page }} sur {{ nombrePages }}</span>
+        <span class="pagination-liens">
+            {% if page > 1 %}
+                <a class="bouton bouton-secondaire" href="{{ path(route, {page: page - 1}) }}" rel="prev">Page précédente</a>
+            {% endif %}
+            {% if page < nombrePages %}
+                <a class="bouton bouton-secondaire" href="{{ path(route, {page: page + 1}) }}" rel="next">Page suivante</a>
+            {% endif %}
+        </span>
+    </nav>
 {% endif %}
