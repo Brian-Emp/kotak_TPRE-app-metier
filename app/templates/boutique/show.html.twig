@@ -3,11 +3,26 @@
 {% block title %}{{ boutique.nom }} - Kotak{% endblock %}
 
 {% block body %}
-    <h1>{{ boutique.nom }}</h1>
+    <a class="lien-retour" href="{{ path('app_boutique_index') }}">← Retour à la liste</a>
 
-    <p>Adresse : {{ boutique.adresse }}</p>
-    <p>Seuil d'écart : {{ (boutique.seuilEcart / 100)|number_format(2, ',', ' ') }} €</p>
+    <div class="entete-page">
+        <div>
+            <h1>{{ boutique.nom }}</h1>
+            <p class="sous-titre">Boutique</p>
+        </div>
+        <div class="entete-actions">
+            <a class="bouton bouton-secondaire" href="{{ path('app_boutique_edit', {id: boutique.id}) }}">Modifier</a>
+        </div>
+    </div>
 
-    <a href="{{ path('app_boutique_index') }}">Retour à la liste</a>
-    <a href="{{ path('app_boutique_edit', {id: boutique.id}) }}">Modifier</a>
+    <section class="carte carte-formulaire">
+        <div class="carte-corps">
+            <dl class="fiche">
+                <dt>Adresse</dt>
+                <dd>{{ boutique.adresse }}</dd>
+                <dt>Seuil d'écart</dt>
+                <dd class="montant">{{ (boutique.seuilEcart / 100)|number_format(2, ',', ' ') }} €</dd>
+            </dl>
+        </div>
+    </section>
 {% endblock %}

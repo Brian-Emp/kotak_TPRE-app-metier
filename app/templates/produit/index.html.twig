@@ -3,41 +3,48 @@
 {% block title %}Produits - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Produits</h1>
+    <div class="entete-page">
+        <div>
+            <h1>Produits</h1>
+            <p class="sous-titre">Catalogue des boutiques, avec le prix TTC et la catégorie fiscale.</p>
+        </div>
+        <div class="entete-actions">
+            <a class="bouton bouton-principal" href="{{ path('app_produit_new') }}">Nouveau produit</a>
+        </div>
+    </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Boutique</th>
-                <th>Rayon</th>
-                <th>Libellé</th>
-                <th>Prix TTC</th>
-                <th>Catégorie fiscale</th>
-                <th>Actif</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for produit in produits %}
-            <tr>
-                <td>{{ produit.rayon.boutique.nom }}</td>
-                <td>{{ produit.rayon.libelle }}</td>
-                <td>{{ produit.libelle }}</td>
-                <td>{{ (produit.prixTtc / 100)|number_format(2, ',', ' ') }} €</td>
-                <td>{{ produit.categorieFiscale.libelle }}</td>
-                <td>{{ produit.actif ? 'Oui' : 'Non' }}</td>
-                <td>
-                    <a href="{{ path('app_produit_show', {id: produit.id}) }}">Voir</a>
-                    <a href="{{ path('app_produit_edit', {id: produit.id}) }}">Modifier</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="7">Aucun produit</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-
-    <a href="{{ path('app_produit_new') }}">Nouveau produit</a>
+    <section class="carte">
+        <div class="tableau-conteneur">
+            <table class="tableau">
+                <thead>
+                    <tr>
+                        <th>Libellé</th>
+                        <th>Boutique</th>
+                        <th>Rayon</th>
+                        <th>Catégorie fiscale</th>
+                        <th class="montant">Prix TTC</th>
+                        <th>État</th>
+                        <th class="actions"><span class="masque">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for produit in produits %}
+                    <tr>
+                        <td><a href="{{ path('app_produit_show', {id: produit.id}) }}">{{ produit.libelle }}</a></td>
+                        <td>{{ produit.rayon.boutique.nom }}</td>
+                        <td>{{ produit.rayon.libelle }}</td>
+                        <td>{{ produit.categorieFiscale.libelle }}</td>
+                        <td class="montant">{{ (produit.prixTtc / 100)|number_format(2, ',', ' ') }} €</td>
+                        <td>{{ include('_etat_actif.html.twig', {actif: produit.actif}) }}</td>
+                        <td class="actions"><a class="lien-action" href="{{ path('app_produit_edit', {id: produit.id}) }}">Modifier</a></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="vide">Aucun produit</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 {% endblock %}

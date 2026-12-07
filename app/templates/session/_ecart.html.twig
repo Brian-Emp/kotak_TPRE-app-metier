@@ -1,2 +1,2 @@
 {# écart = théorique - compté : positif, il manque de l'argent ; négatif, il y en a trop #}
-{% if ecart > 0 %}Manque {{ (ecart / 100)|number_format(2, ',', ' ') }} €{% elseif ecart < 0 %}Excédent {{ (-ecart / 100)|number_format(2, ',', ' ') }} €{% else %}Aucun écart{% endif %}
+{% if ecart > 0 %}<span class="ecart ecart-manque">Manque {{ (ecart / 100)|number_format(2, ',', ' ') }} €</span>{% elseif ecart < 0 %}<span class="ecart ecart-excedent">Excédent {{ (-ecart / 100)|number_format(2, ',', ' ') }} €</span>{% else %}<span class="ecart ecart-nul">Aucun écart</span>{% endif %}

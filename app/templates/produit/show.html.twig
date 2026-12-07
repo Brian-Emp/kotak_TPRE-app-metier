@@ -3,13 +3,31 @@
 {% block title %}{{ produit.libelle }} - Kotak{% endblock %}
 
 {% block body %}
-    <h1>{{ produit.libelle }}</h1>
+    <a class="lien-retour" href="{{ path('app_produit_index') }}">← Retour à la liste</a>
 
-    <p>Rayon : {{ produit.rayon.boutique.nom }} - {{ produit.rayon.libelle }}</p>
-    <p>Prix TTC : {{ (produit.prixTtc / 100)|number_format(2, ',', ' ') }} €</p>
-    <p>Catégorie fiscale : {{ produit.categorieFiscale.libelle }}</p>
-    <p>Actif : {{ produit.actif ? 'Oui' : 'Non' }}</p>
+    <div class="entete-page">
+        <div>
+            <div class="entete-titre">
+                <h1>{{ produit.libelle }}</h1>
+                {{ include('_etat_actif.html.twig', {actif: produit.actif}) }}
+            </div>
+            <p class="sous-titre">{{ produit.rayon.boutique.nom }} · {{ produit.rayon.libelle }}</p>
+        </div>
+        <div class="entete-actions">
+            <a class="bouton bouton-secondaire" href="{{ path('app_produit_edit', {id: produit.id}) }}">Modifier</a>
+        </div>
+    </div>
 
-    <a href="{{ path('app_produit_index') }}">Retour à la liste</a>
-    <a href="{{ path('app_produit_edit', {id: produit.id}) }}">Modifier</a>
+    <section class="carte carte-formulaire">
+        <div class="carte-corps">
+            <dl class="fiche">
+                <dt>Prix TTC</dt>
+                <dd class="montant">{{ (produit.prixTtc / 100)|number_format(2, ',', ' ') }} €</dd>
+                <dt>Catégorie fiscale</dt>
+                <dd>{{ produit.categorieFiscale.libelle }}</dd>
+                <dt>Rayon</dt>
+                <dd>{{ produit.rayon.libelle }}</dd>
+            </dl>
+        </div>
+    </section>
 {% endblock %}

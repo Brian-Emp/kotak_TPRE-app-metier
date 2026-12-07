@@ -3,33 +3,39 @@
 {% block title %}Boutiques - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Boutiques</h1>
+    <div class="entete-page">
+        <div>
+            <h1>Boutiques</h1>
+            <p class="sous-titre">Points de vente de l'organisation et seuil d'écart autorisé au comptage.</p>
+        </div>
+    </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Nom</th>
-                <th>Adresse</th>
-                <th>Seuil d'écart</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for boutique in boutiques %}
-            <tr>
-                <td>{{ boutique.nom }}</td>
-                <td>{{ boutique.adresse }}</td>
-                <td>{{ (boutique.seuilEcart / 100)|number_format(2, ',', ' ') }} €</td>
-                <td>
-                    <a href="{{ path('app_boutique_show', {id: boutique.id}) }}">Voir</a>
-                    <a href="{{ path('app_boutique_edit', {id: boutique.id}) }}">Modifier</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="4">Aucune boutique</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    <section class="carte">
+        <div class="tableau-conteneur">
+            <table class="tableau">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Adresse</th>
+                        <th class="montant">Seuil d'écart</th>
+                        <th class="actions"><span class="masque">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for boutique in boutiques %}
+                    <tr>
+                        <td><a href="{{ path('app_boutique_show', {id: boutique.id}) }}">{{ boutique.nom }}</a></td>
+                        <td>{{ boutique.adresse }}</td>
+                        <td class="montant">{{ (boutique.seuilEcart / 100)|number_format(2, ',', ' ') }} €</td>
+                        <td class="actions"><a class="lien-action" href="{{ path('app_boutique_edit', {id: boutique.id}) }}">Modifier</a></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4" class="vide">Aucune boutique</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 {% endblock %}

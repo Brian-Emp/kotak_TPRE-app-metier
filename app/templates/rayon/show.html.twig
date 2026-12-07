@@ -3,10 +3,24 @@
 {% block title %}{{ rayon.libelle }} - Kotak{% endblock %}
 
 {% block body %}
-    <h1>{{ rayon.libelle }}</h1>
+    <a class="lien-retour" href="{{ path('app_rayon_index') }}">← Retour à la liste</a>
 
-    <p>Boutique : {{ rayon.boutique.nom }}</p>
+    <div class="entete-page">
+        <div>
+            <h1>{{ rayon.libelle }}</h1>
+            <p class="sous-titre">Rayon</p>
+        </div>
+        <div class="entete-actions">
+            <a class="bouton bouton-secondaire" href="{{ path('app_rayon_edit', {id: rayon.id}) }}">Modifier</a>
+        </div>
+    </div>
 
-    <a href="{{ path('app_rayon_index') }}">Retour à la liste</a>
-    <a href="{{ path('app_rayon_edit', {id: rayon.id}) }}">Modifier</a>
+    <section class="carte carte-formulaire">
+        <div class="carte-corps">
+            <dl class="fiche">
+                <dt>Boutique</dt>
+                <dd>{{ rayon.boutique.nom }}</dd>
+            </dl>
+        </div>
+    </section>
 {% endblock %}

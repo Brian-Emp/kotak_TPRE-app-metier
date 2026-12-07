@@ -3,35 +3,42 @@
 {% block title %}Caisses - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Caisses</h1>
+    <div class="entete-page">
+        <div>
+            <h1>Caisses</h1>
+            <p class="sous-titre">Caisses des boutiques ; une caisse inactive ne peut plus être ouverte.</p>
+        </div>
+        <div class="entete-actions">
+            <a class="bouton bouton-principal" href="{{ path('app_caisse_new') }}">Nouvelle caisse</a>
+        </div>
+    </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Boutique</th>
-                <th>Libellé</th>
-                <th>Active</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for caisse in caisses %}
-            <tr>
-                <td>{{ caisse.boutique.nom }}</td>
-                <td>{{ caisse.libelle }}</td>
-                <td>{{ caisse.actif ? 'Oui' : 'Non' }}</td>
-                <td>
-                    <a href="{{ path('app_caisse_show', {id: caisse.id}) }}">Voir</a>
-                    <a href="{{ path('app_caisse_edit', {id: caisse.id}) }}">Modifier</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="4">Aucune caisse</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-
-    <a href="{{ path('app_caisse_new') }}">Nouvelle caisse</a>
+    <section class="carte">
+        <div class="tableau-conteneur">
+            <table class="tableau">
+                <thead>
+                    <tr>
+                        <th>Libellé</th>
+                        <th>Boutique</th>
+                        <th>État</th>
+                        <th class="actions"><span class="masque">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for caisse in caisses %}
+                    <tr>
+                        <td><a href="{{ path('app_caisse_show', {id: caisse.id}) }}">{{ caisse.libelle }}</a></td>
+                        <td>{{ caisse.boutique.nom }}</td>
+                        <td>{{ include('_etat_actif.html.twig', {actif: caisse.actif}) }}</td>
+                        <td class="actions"><a class="lien-action" href="{{ path('app_caisse_edit', {id: caisse.id}) }}">Modifier</a></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4" class="vide">Aucune caisse</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 {% endblock %}

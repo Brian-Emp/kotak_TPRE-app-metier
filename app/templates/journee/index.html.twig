@@ -5,80 +5,93 @@
 {% block title %}Journées - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Journées</h1>
+    <div class="entete-page">
+        <div>
+            <h1>Journées</h1>
+            <p class="sous-titre">Clôture des journées et historique des journées clôturées.</p>
+        </div>
+    </div>
 
-    {% for message in app.flashes('succes') %}
-        <p>{{ message }}</p>
-    {% endfor %}
-    {% for message in app.flashes('erreur') %}
-        <p><strong>{{ message }}</strong></p>
-    {% endfor %}
-
-    <h2>Journées à clôturer</h2>
     {% for ligne in enCours %}
         {% set journee = ligne.journee %}
-        <h3>{{ journee.boutique.nom }} - {{ journee.date|date('d/m/Y') }}</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Caisse</th>
-                    <th>Caissier</th>
-                    <th>État</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for session in ligne.sessions %}
-                <tr>
-                    <td>{{ session.caisse.libelle }}</td>
-                    <td>{{ session.utilisateur.nom }}</td>
-                    <td>{{ libellesEtats[session.etat.value] }}</td>
-                </tr>
-            {% else %}
-                <tr>
-                    <td colspan="3">Aucune session</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-        <p>Total en cours : {{ (ligne.total / 100)|number_format(2, ',', ' ') }} €</p>
-        <form method="post" action="{{ path('app_journee_cloturer', {id: journee.id}) }}">
-            <input type="hidden" name="_token" value="{{ csrf_token('cloturer' ~ journee.id) }}">
-            <button type="submit">Clôturer la journée</button>
-        </form>
+        <section class="carte">
+            <div class="carte-entete">
+                <div>
+                    <h2 class="carte-titre">{{ journee.date|date('d/m/Y') }} · {{ journee.boutique.nom }}</h2>
+                    <p class="carte-info">Total en cours <strong>{{ (ligne.total / 100)|number_format(2, ',', ' ') }} €</strong></p>
+                </div>
+                <form method="post" action="{{ path('app_journee_cloturer', {id: journee.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('cloturer' ~ journee.id) }}">
+                    <button type="submit" class="bouton bouton-principal">Clôturer la journée</button>
+                </form>
+            </div>
+            <div class="tableau-conteneur">
+                <table class="tableau">
+                    <thead>
+                        <tr>
+                            <th>Caisse</th>
+                            <th>Tenue par</th>
+                            <th>État</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for session in ligne.sessions %}
+                        <tr>
+                            <td>{{ session.caisse.libelle }}</td>
+                            <td>{{ session.utilisateur.nom }} · depuis {{ session.ouverteLe|date('H\\hi') }}</td>
+                            <td><span class="etiquette etat-{{ session.etat.value }}">{{ libellesEtats[session.etat.value] }}</span></td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="3" class="vide">Aucune session</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
     {% else %}
-        <p>Aucune journée à clôturer.</p>
+        <section class="carte">
+            <div class="carte-corps">
+                <p class="texte-secondaire">Aucune journée à clôturer.</p>
+            </div>
+        </section>
     {% endfor %}
 
-    <h2>Journées clôturées</h2>
-
-    {{ include('cloture/_export.html.twig', {depuis: 'journees'}) }}
-
-    <table>
-        <thead>
-            <tr>
-                <th>Date</th>
-                <th>Boutique</th>
-                <th>Total TTC</th>
-                <th>Clôturée par</th>
-                <th>Détail</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for journee in cloturees %}
-            <tr>
-                <td>{{ journee.date|date('d/m/Y') }}</td>
-                <td>{{ journee.boutique.nom }}</td>
-                <td>{{ (journee.totalTtc / 100)|number_format(2, ',', ' ') }} €</td>
-                <td>{{ journee.clotureePar.nom }}</td>
-                <td><a href="{{ path('app_journee_detail', {id: journee.id}) }}">Voir</a></td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="5">Aucune journée clôturée</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-
-    {{ include('_pagination.html.twig', {route: 'app_journees'}) }}
+    {% set avecBoutique = is_granted('ROLE_GERANTE') %}
+    <section class="carte">
+        <div class="carte-entete">
+            <h2 class="carte-titre">Journées clôturées</h2>
+            {{ include('cloture/_export.html.twig', {depuis: 'journees', compact: true}) }}
+        </div>
+        <div class="tableau-conteneur">
+            <table class="tableau">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        {% if avecBoutique %}<th>Boutique</th>{% endif %}
+                        <th>Clôturée par</th>
+                        <th class="montant">Total TTC</th>
+                        <th class="actions"><span class="masque">Détail</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for journee in cloturees %}
+                    <tr>
+                        <td>{{ journee.date|date('d/m/Y') }}</td>
+                        {% if avecBoutique %}<td>{{ journee.boutique.nom }}</td>{% endif %}
+                        <td>{{ journee.clotureePar.nom }}</td>
+                        <td class="montant">{{ (journee.totalTtc / 100)|number_format(2, ',', ' ') }} €</td>
+                        <td class="actions"><a class="lien-action" href="{{ path('app_journee_detail', {id: journee.id}) }}">Ventilation</a></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="{{ avecBoutique ? 5 : 4 }}" class="vide">Aucune journée clôturée</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ include('_pagination.html.twig', {route: 'app_journees'}) }}
+    </section>
 {% endblock %}

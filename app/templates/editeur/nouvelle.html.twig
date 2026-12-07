@@ -3,12 +3,25 @@
 {% block title %}Nouvelle organisation - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Nouvelle organisation</h1>
+    {% form_theme form 'form/_kotak.html.twig' %}
+    <a class="lien-retour" href="{{ path('app_editeur') }}">← Retour aux organisations</a>
 
-    {{ form_start(form) }}
-        {{ form_widget(form) }}
-        <button type="submit">Créer</button>
-    {{ form_end(form) }}
+    <div class="entete-page">
+        <div>
+            <h1>Nouvelle organisation</h1>
+            <p class="sous-titre">L'organisation est créée avec son compte de gérante.</p>
+        </div>
+    </div>
 
-    <a href="{{ path('app_editeur') }}">Retour</a>
+    <section class="carte carte-formulaire">
+        <div class="carte-corps">
+            {{ form_start(form, {attr: {class: 'formulaire'}}) }}
+                {{ form_widget(form) }}
+                <div class="formulaire-actions">
+                    <button type="submit" class="bouton bouton-principal">Créer l'organisation</button>
+                    <a class="bouton bouton-secondaire" href="{{ path('app_editeur') }}">Annuler</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </section>
 {% endblock %}

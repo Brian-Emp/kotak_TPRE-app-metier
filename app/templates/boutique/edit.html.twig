@@ -3,9 +3,18 @@
 {% block title %}Modifier la boutique - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Modifier la boutique</h1>
+    <a class="lien-retour" href="{{ path('app_boutique_index') }}">← Retour à la liste</a>
 
-    {{ include('boutique/_form.html.twig') }}
+    <div class="entete-page">
+        <div>
+            <h1>Modifier la boutique</h1>
+            <p class="sous-titre">Nom, adresse et seuil d'écart autorisé au comptage.</p>
+        </div>
+    </div>
 
-    <a href="{{ path('app_boutique_index') }}">Retour à la liste</a>
+    <section class="carte carte-formulaire">
+        <div class="carte-corps">
+            {{ include('boutique/_form.html.twig', {retour: path('app_boutique_index')}) }}
+        </div>
+    </section>
 {% endblock %}

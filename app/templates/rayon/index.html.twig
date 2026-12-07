@@ -3,33 +3,40 @@
 {% block title %}Rayons - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Rayons</h1>
+    <div class="entete-page">
+        <div>
+            <h1>Rayons</h1>
+            <p class="sous-titre">Regroupement des produits, repris dans la ventilation des clôtures.</p>
+        </div>
+        <div class="entete-actions">
+            <a class="bouton bouton-principal" href="{{ path('app_rayon_new') }}">Nouveau rayon</a>
+        </div>
+    </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Boutique</th>
-                <th>Libellé</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for rayon in rayons %}
-            <tr>
-                <td>{{ rayon.boutique.nom }}</td>
-                <td>{{ rayon.libelle }}</td>
-                <td>
-                    <a href="{{ path('app_rayon_show', {id: rayon.id}) }}">Voir</a>
-                    <a href="{{ path('app_rayon_edit', {id: rayon.id}) }}">Modifier</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="3">Aucun rayon</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-
-    <a href="{{ path('app_rayon_new') }}">Nouveau rayon</a>
+    <section class="carte">
+        <div class="tableau-conteneur">
+            <table class="tableau">
+                <thead>
+                    <tr>
+                        <th>Libellé</th>
+                        <th>Boutique</th>
+                        <th class="actions"><span class="masque">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for rayon in rayons %}
+                    <tr>
+                        <td><a href="{{ path('app_rayon_show', {id: rayon.id}) }}">{{ rayon.libelle }}</a></td>
+                        <td>{{ rayon.boutique.nom }}</td>
+                        <td class="actions"><a class="lien-action" href="{{ path('app_rayon_edit', {id: rayon.id}) }}">Modifier</a></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="3" class="vide">Aucun rayon</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 {% endblock %}

@@ -3,44 +3,55 @@
 {% block title %}Clôtures - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Clôtures</h1>
+    <div class="entete-page">
+        <div>
+            <h1>Clôtures</h1>
+            <p class="sous-titre">Journées clôturées de toutes les boutiques, montants figés.</p>
+        </div>
+    </div>
 
-    {% for message in app.flashes('erreur') %}
-        <p><strong>{{ message }}</strong></p>
-    {% endfor %}
+    <section class="carte">
+        <div class="carte-entete">
+            <h2 class="carte-titre">Exporter pour la comptabilité</h2>
+        </div>
+        <div class="carte-corps">
+            <p class="texte-secondaire">Un fichier CSV lisible par Excel : une ligne par journée, boutique et taux de TVA, avec la base HT, la TVA et le TTC. Période d'un an au plus.</p>
+            {{ include('cloture/_export.html.twig', {depuis: 'clotures'}) }}
+        </div>
+    </section>
 
-    {{ include('cloture/_export.html.twig', {depuis: 'clotures'}) }}
-
-    <h2>Journées clôturées</h2>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Date</th>
-                <th>Boutique</th>
-                <th>Total TTC</th>
-                <th>Clôturée par</th>
-                <th>Clôturée le</th>
-                <th>Détail</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for journee in journees %}
-            <tr>
-                <td>{{ journee.date|date('d/m/Y') }}</td>
-                <td>{{ journee.boutique.nom }}</td>
-                <td>{{ (journee.totalTtc / 100)|number_format(2, ',', ' ') }} €</td>
-                <td>{{ journee.clotureePar.nom }}</td>
-                <td>{{ journee.clotureeLe|date('d/m/Y H\\hi') }}</td>
-                <td><a href="{{ path('app_cloture_detail', {id: journee.id}) }}">Voir</a></td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="6">Aucune journée clôturée</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-
-    {{ include('_pagination.html.twig', {route: 'app_clotures'}) }}
+    <section class="carte">
+        <div class="carte-entete">
+            <h2 class="carte-titre">Journées clôturées</h2>
+        </div>
+        <div class="tableau-conteneur">
+            <table class="tableau">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Boutique</th>
+                        <th>Clôturée par</th>
+                        <th class="montant">Total TTC</th>
+                        <th class="actions"><span class="masque">Détail</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for journee in journees %}
+                    <tr>
+                        <td>{{ journee.date|date('d/m/Y') }}</td>
+                        <td>{{ journee.boutique.nom }}</td>
+                        <td>{{ journee.clotureePar.nom }} · {{ journee.clotureeLe|date('H\\hi') }}</td>
+                        <td class="montant">{{ (journee.totalTtc / 100)|number_format(2, ',', ' ') }} €</td>
+                        <td class="actions"><a class="lien-action" href="{{ path('app_cloture_detail', {id: journee.id}) }}">Ventilation</a></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="vide">Aucune journée clôturée</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ include('_pagination.html.twig', {route: 'app_clotures'}) }}
+    </section>
 {% endblock %}

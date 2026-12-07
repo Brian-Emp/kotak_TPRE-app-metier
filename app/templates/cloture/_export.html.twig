@@ -1,9 +1,18 @@
-<p>Exporter les clôtures d'une période au format CSV (Excel) :</p>
-<form method="get" action="{{ path('app_clotures_export') }}">
+{# formulaire d'export des clôtures ; variables : depuis ('journees' ou 'clotures'), compact (formulaire dans un en-tête de carte) #}
+{% set compact = compact ?? false %}
+<form method="get" action="{{ path('app_clotures_export') }}" class="formulaire-ligne{{ compact ? ' formulaire-ligne-compact' }}">
     <input type="hidden" name="depuis" value="{{ depuis }}">
-    <label for="export-du">Du</label>
-    <input type="date" id="export-du" name="du" value="{{ 'first day of this month'|date('Y-m-d') }}" required>
-    <label for="export-au">au</label>
-    <input type="date" id="export-au" name="au" value="{{ 'now'|date('Y-m-d') }}" required>
-    <button type="submit">Télécharger le fichier CSV</button>
+    <div class="champ">
+        <label for="export-du">Du</label>
+        <input type="date" id="export-du" name="du" value="{{ 'first day of this month'|date('Y-m-d') }}" required>
+    </div>
+    <div class="champ">
+        <label for="export-au">Au</label>
+        <input type="date" id="export-au" name="au" value="{{ 'now'|date('Y-m-d') }}" required>
+    </div>
+    {% if compact %}
+        <button type="submit" class="bouton bouton-secondaire">Exporter en CSV</button>
+    {% else %}
+        <button type="submit" class="bouton bouton-principal">Télécharger le CSV</button>
+    {% endif %}
 </form>

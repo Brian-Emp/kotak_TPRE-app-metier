@@ -1,6 +1,5 @@
 {% extends 'base.html.twig' %}
 
-{% set libellesTypes = {'vente': 'Vente', 'annulation': 'Annulation'} %}
 {% set libellesModes = {'sur_place': 'Sur place', 'a_emporter': 'À emporter'} %}
 {% set libellesPaiements = {'especes': 'Espèces', 'carte': 'Carte', 'titre_restaurant': 'Titre-restaurant'} %}
 {% set libellesEtats = {'ouverte': 'Ouverte', 'comptee': 'Comptée', 'bloquee': 'Bloquée', 'cloturee': 'Clôturée'} %}
@@ -8,110 +7,176 @@
 {% block title %}Ma caisse - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Ma caisse</h1>
-
-    {% for message in app.flashes('succes') %}
-        <p>{{ message }}</p>
-    {% endfor %}
-    {% for message in app.flashes('erreur') %}
-        <p><strong>{{ message }}</strong></p>
-    {% endfor %}
-
     {% if session %}
-        <p>Caisse : {{ session.caisse.libelle }}</p>
-        <p>Boutique : {{ session.caisse.boutique.nom }}</p>
-        <p>Ouverte le {{ session.ouverteLe|date('d/m/Y') }} à {{ session.ouverteLe|date('H\\hi') }}</p>
-        <p>Fond de caisse : {{ (session.fondInitial / 100)|number_format(2, ',', ' ') }} €</p>
-        <p>État : {{ libellesEtats[session.etat.value] }}</p>
+        {% set encaisse = 0 %}
+        {% set nombreVentes = 0 %}
+        {% set nombreAnnulations = 0 %}
+        {% for vente in ventes %}
+            {% set encaisse = encaisse + vente.totalTtc %}
+            {% if vente.type.value == 'vente' %}
+                {% set nombreVentes = nombreVentes + 1 %}
+            {% else %}
+                {% set nombreAnnulations = nombreAnnulations + 1 %}
+            {% endif %}
+        {% endfor %}
+
+        <div class="entete-page">
+            <div>
+                <div class="entete-titre">
+                    <h1>{{ session.caisse.libelle }}</h1>
+                    <span class="etiquette etat-{{ session.etat.value }}">{{ libellesEtats[session.etat.value] }}</span>
+                </div>
+                <p class="sous-titre">
+                    {{ session.caisse.boutique.nom }} · depuis {{ session.ouverteLe|date('H\\hi') }}
+                    · fond {{ (session.fondInitial / 100)|number_format(2, ',', ' ') }} €
+                </p>
+            </div>
+        </div>
+
+        <div class="chiffres">
+            <div class="chiffre">
+                <p class="chiffre-libelle">Théorique espèces</p>
+                <p class="chiffre-valeur">{{ ((session.etat.value == 'ouverte' ? theorique : comptage.theorique) / 100)|number_format(2, ',', ' ') }} €</p>
+                <p class="chiffre-detail">Fond, espèces encaissées et mouvements</p>
+            </div>
+            <div class="chiffre">
+                <p class="chiffre-libelle">Encaissé</p>
+                <p class="chiffre-valeur">{{ (encaisse / 100)|number_format(2, ',', ' ') }} €</p>
+                <p class="chiffre-detail">Tous moyens de paiement, annulations déduites</p>
+            </div>
+            <div class="chiffre">
+                <p class="chiffre-libelle">Ventes</p>
+                <p class="chiffre-valeur">{{ nombreVentes }}</p>
+                <p class="chiffre-detail">{{ nombreAnnulations }} annulation{{ nombreAnnulations > 1 ? 's' }}</p>
+            </div>
+        </div>
 
         {% if session.etat.value == 'ouverte' %}
-            <p>Théorique espèces : {{ (theorique / 100)|number_format(2, ',', ' ') }} €</p>
-
-            <h2>Déclarer mon comptage</h2>
-            {{ form_start(formComptage) }}
-                {{ form_widget(formComptage) }}
-                <button type="submit">Déclarer mon comptage</button>
-            {{ form_end(formComptage) }}
+            {% form_theme formComptage 'form/_kotak.html.twig' %}
+            <section class="carte carte-etroite">
+                <div class="carte-entete">
+                    <h2 class="carte-titre">Déclarer mon comptage</h2>
+                </div>
+                <div class="carte-corps">
+                    <p class="texte-secondaire">Comptez les espèces du tiroir, fond compris, puis saisissez le total.</p>
+                    {{ form_start(formComptage, {attr: {class: 'formulaire formulaire-une-colonne'}}) }}
+                        {{ form_widget(formComptage) }}
+                        <div class="formulaire-actions">
+                            <button type="submit" class="bouton bouton-principal">Déclarer mon comptage</button>
+                        </div>
+                    {{ form_end(formComptage) }}
+                </div>
+            </section>
         {% else %}
-            <p>Théorique espèces : {{ (comptage.theorique / 100)|number_format(2, ',', ' ') }} €</p>
-            <p>Compté : {{ (comptage.compte / 100)|number_format(2, ',', ' ') }} €</p>
-            <p>Écart : {{ include('session/_ecart.html.twig', {ecart: comptage.ecart}) }}</p>
+            <section class="carte carte-formulaire">
+                <div class="carte-entete">
+                    <h2 class="carte-titre">Comptage déclaré</h2>
+                    <span class="etiquette etat-{{ session.etat.value }}">{{ libellesEtats[session.etat.value] }}</span>
+                </div>
+                <div class="carte-corps">
+                    <div class="mini-chiffres">
+                        <div class="mini-chiffre">
+                            <p class="mini-chiffre-libelle">Théorique</p>
+                            <p class="mini-chiffre-valeur">{{ (comptage.theorique / 100)|number_format(2, ',', ' ') }} €</p>
+                        </div>
+                        <div class="mini-chiffre">
+                            <p class="mini-chiffre-libelle">Compté</p>
+                            <p class="mini-chiffre-valeur">{{ (comptage.compte / 100)|number_format(2, ',', ' ') }} €</p>
+                        </div>
+                        <div class="mini-chiffre{{ comptage.ecart != 0 ? ' mini-chiffre-ecart' }}">
+                            <p class="mini-chiffre-libelle">Écart</p>
+                            <p class="mini-chiffre-valeur">{{ include('session/_ecart.html.twig', {ecart: comptage.ecart}) }}</p>
+                        </div>
+                        <div class="mini-chiffre">
+                            <p class="mini-chiffre-libelle">Seuil de la boutique</p>
+                            <p class="mini-chiffre-valeur">{{ (session.caisse.boutique.seuilEcart / 100)|number_format(2, ',', ' ') }} €</p>
+                        </div>
+                    </div>
 
-            {% if session.etat.value == 'comptee' %}
-                <form method="post" action="{{ path('app_ma_caisse_cloture') }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('cloture' ~ session.id) }}">
-                    <button type="submit">Clôturer ma session</button>
-                </form>
-            {% else %}
-                <p>Écart supérieur au seuil de {{ (session.caisse.boutique.seuilEcart / 100)|number_format(2, ',', ' ') }} € : en attente de justification par un responsable.</p>
-            {% endif %}
+                    {% if session.etat.value == 'comptee' %}
+                        <form method="post" action="{{ path('app_ma_caisse_cloture') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cloture' ~ session.id) }}">
+                            <button type="submit" class="bouton bouton-principal">Clôturer ma session</button>
+                        </form>
+                    {% else %}
+                        <p class="message message-erreur">Écart supérieur au seuil de la boutique : la session attend la justification d'un responsable.</p>
+                    {% endif %}
+                </div>
+            </section>
         {% endif %}
 
-        <h2>Ventes</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>Heure</th>
-                    <th>Type</th>
-                    <th>Mode</th>
-                    <th>Paiement</th>
-                    <th>Total TTC</th>
-                    <th>Motif</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for vente in ventes %}
-                <tr>
-                    <td>{{ vente.horodatage|date('H\\hi') }}</td>
-                    <td>{{ libellesTypes[vente.type.value] }}</td>
-                    <td>{{ libellesModes[vente.mode.value] }}</td>
-                    <td>{{ libellesPaiements[vente.moyenPaiement.value] }}</td>
-                    <td>{{ (vente.totalTtc / 100)|number_format(2, ',', ' ') }} €</td>
-                    <td>{{ vente.motif }}</td>
-                </tr>
-            {% else %}
-                <tr>
-                    <td colspan="6">Aucune vente</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-
-        <h2>Mouvements</h2>
-        <table>
-            <thead>
-                <tr>
-                    <th>Heure</th>
-                    <th>Type</th>
-                    <th>Montant</th>
-                    <th>Motif</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for mouvement in mouvements %}
-                <tr>
-                    <td>{{ mouvement.horodatage|date('H\\hi') }}</td>
-                    <td>{{ mouvement.type.value == 'appoint' ? 'Appoint' : 'Prélèvement' }}</td>
-                    <td>{{ (mouvement.montant / 100)|number_format(2, ',', ' ') }} €</td>
-                    <td>{{ mouvement.motif }}</td>
-                </tr>
-            {% else %}
-                <tr>
-                    <td colspan="4">Aucun mouvement</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+        {% set operations = ventes|merge(mouvements)|sort((a, b) => a.horodatage <=> b.horodatage) %}
+        <section class="carte">
+            <div class="carte-entete">
+                <h2 class="carte-titre">Journal de la session</h2>
+                <p class="carte-info">{{ operations|length }} opération{{ operations|length > 1 ? 's' }}</p>
+            </div>
+            <div class="tableau-conteneur">
+                <table class="tableau">
+                    <thead>
+                        <tr>
+                            <th>Heure</th>
+                            <th>Opération</th>
+                            <th>Mode</th>
+                            <th>Paiement</th>
+                            <th class="montant">Montant</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for operation in operations %}
+                        {% if operation.moyenPaiement is defined %}
+                            {% set annulation = operation.type.value == 'annulation' %}
+                            <tr{% if annulation %} class="ligne-annulation"{% endif %}>
+                                <td>{{ operation.horodatage|date('H\\hi') }}</td>
+                                <td>{{ annulation ? 'Annulation · ' ~ operation.motif : 'Vente' }}</td>
+                                <td>{{ libellesModes[operation.mode.value] }}</td>
+                                <td>{{ libellesPaiements[operation.moyenPaiement.value] }}</td>
+                                <td class="montant">{{ (operation.totalTtc / 100)|number_format(2, ',', ' ') }} €</td>
+                            </tr>
+                        {% else %}
+                            {% set appoint = operation.type.value == 'appoint' %}
+                            <tr>
+                                <td>{{ operation.horodatage|date('H\\hi') }}</td>
+                                <td>{{ appoint ? 'Appoint' : 'Prélèvement' }} · {{ operation.motif }}</td>
+                                <td>-</td>
+                                <td>Espèces</td>
+                                <td class="montant">{{ appoint ? '+' : '-' }}{{ (operation.montant / 100)|number_format(2, ',', ' ') }} €</td>
+                            </tr>
+                        {% endif %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="vide">Aucune opération pour le moment</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
     {% else %}
-        <h2>Ouvrir une session</h2>
+        {% form_theme form 'form/_kotak.html.twig' %}
+        <div class="entete-page">
+            <div>
+                <h1>Ma caisse</h1>
+                <p class="sous-titre">Aucune session en cours : ouvrez une caisse pour commencer.</p>
+            </div>
+        </div>
 
-        {% if form.caisse.vars.choices is empty %}
-            <p>Aucune caisse libre pour le moment.</p>
-        {% endif %}
+        <section class="carte carte-formulaire">
+            <div class="carte-entete">
+                <h2 class="carte-titre">Ouvrir une session</h2>
+            </div>
+            <div class="carte-corps">
+                {% if form.caisse.vars.choices is empty %}
+                    <p class="message message-erreur">Aucune caisse libre pour le moment.</p>
+                {% endif %}
 
-        {{ form_start(form) }}
-            {{ form_widget(form) }}
-            <button type="submit">Ouvrir la caisse</button>
-        {{ form_end(form) }}
+                {{ form_start(form, {attr: {class: 'formulaire'}}) }}
+                    {{ form_widget(form) }}
+                    <div class="formulaire-actions">
+                        <button type="submit" class="bouton bouton-principal">Ouvrir la caisse</button>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </section>
     {% endif %}
 {% endblock %}

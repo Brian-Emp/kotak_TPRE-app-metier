@@ -3,53 +3,63 @@
 {% block title %}Écarts à justifier - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Écarts à justifier</h1>
+    <div class="entete-page">
+        <div>
+            <h1>Écarts à justifier</h1>
+            <p class="sous-titre">Sessions bloquées de votre boutique, en attente d'un motif.</p>
+        </div>
+    </div>
 
-    {% for message in app.flashes('succes') %}
-        <p>{{ message }}</p>
-    {% endfor %}
-    {% for message in app.flashes('erreur') %}
-        <p><strong>{{ message }}</strong></p>
-    {% endfor %}
+    {% for comptage in comptages %}
+        {% set session = comptage.session %}
+        <section class="carte carte-formulaire">
+            <div class="carte-entete">
+                <div>
+                    <h2 class="carte-titre">{{ session.caisse.libelle }} · {{ session.utilisateur.nom }}</h2>
+                    <p class="carte-info">
+                        {{ session.caisse.boutique.nom }} · ouverte le {{ session.ouverteLe|date('d/m/Y') }} à {{ session.ouverteLe|date('H\\hi') }},
+                        comptée à {{ comptage.declareLe|date('H\\hi') }}
+                    </p>
+                </div>
+                <span class="etiquette etat-bloquee">Bloquée</span>
+            </div>
+            <div class="carte-corps">
+                <div class="mini-chiffres">
+                    <div class="mini-chiffre">
+                        <p class="mini-chiffre-libelle">Théorique</p>
+                        <p class="mini-chiffre-valeur">{{ (comptage.theorique / 100)|number_format(2, ',', ' ') }} €</p>
+                    </div>
+                    <div class="mini-chiffre">
+                        <p class="mini-chiffre-libelle">Compté</p>
+                        <p class="mini-chiffre-valeur">{{ (comptage.compte / 100)|number_format(2, ',', ' ') }} €</p>
+                    </div>
+                    <div class="mini-chiffre mini-chiffre-ecart">
+                        <p class="mini-chiffre-libelle">Écart</p>
+                        <p class="mini-chiffre-valeur">{{ include('session/_ecart.html.twig', {ecart: comptage.ecart}) }}</p>
+                    </div>
+                    <div class="mini-chiffre">
+                        <p class="mini-chiffre-libelle">Seuil de la boutique</p>
+                        <p class="mini-chiffre-valeur">{{ (session.caisse.boutique.seuilEcart / 100)|number_format(2, ',', ' ') }} €</p>
+                    </div>
+                </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Boutique</th>
-                <th>Caisse</th>
-                <th>Caissier</th>
-                <th>Ouverture</th>
-                <th>Théorique</th>
-                <th>Compté</th>
-                <th>Écart</th>
-                <th>Justification</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for comptage in comptages %}
-            {% set session = comptage.session %}
-            <tr>
-                <td>{{ session.caisse.boutique.nom }}</td>
-                <td>{{ session.caisse.libelle }}</td>
-                <td>{{ session.utilisateur.nom }}</td>
-                <td>{{ session.ouverteLe|date('d/m/Y H\\hi') }}</td>
-                <td>{{ (comptage.theorique / 100)|number_format(2, ',', ' ') }} €</td>
-                <td>{{ (comptage.compte / 100)|number_format(2, ',', ' ') }} €</td>
-                <td>{{ include('session/_ecart.html.twig', {ecart: comptage.ecart}) }}</td>
-                <td>
-                    <form method="post" action="{{ path('app_ecart_justifier', {id: session.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('justifier' ~ session.id) }}">
+                <form method="post" action="{{ path('app_ecart_justifier', {id: session.id}) }}" class="formulaire formulaire-une-colonne">
+                    <input type="hidden" name="_token" value="{{ csrf_token('justifier' ~ session.id) }}">
+                    <div class="champ">
                         <label for="motif_{{ session.id }}">Motif</label>
-                        <input type="text" id="motif_{{ session.id }}" name="motif" maxlength="255" required>
-                        <button type="submit">Justifier</button>
-                    </form>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="8">Aucun écart à justifier</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+                        <input type="text" id="motif_{{ session.id }}" name="motif" maxlength="255" required placeholder="Par exemple : erreur de rendu de monnaie">
+                    </div>
+                    <div class="formulaire-actions">
+                        <button type="submit" class="bouton bouton-principal">Justifier et clôturer</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    {% else %}
+        <section class="carte carte-formulaire">
+            <div class="carte-corps">
+                <p class="texte-secondaire">Aucun écart à justifier : toutes les sessions comptées sont dans les seuils.</p>
+            </div>
+        </section>
+    {% endfor %}
 {% endblock %}

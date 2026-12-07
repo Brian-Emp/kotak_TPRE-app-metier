@@ -1,51 +1,94 @@
-{# ventilation figée d'une journée clôturée : variables journee et ventilations #}
-<p>Total TTC : {{ (journee.totalTtc / 100)|number_format(2, ',', ' ') }} €</p>
-<p>Clôturée le {{ journee.clotureeLe|date('d/m/Y') }} à {{ journee.clotureeLe|date('H\\hi') }} par {{ journee.clotureePar.nom }}</p>
+{# ventilation figée d'une journée clôturée ; variables : journee, ventilations, retour ([adresse, libellé]) #}
+{% set parTaux = ventilations|filter(v => v.type.value == 'taux') %}
+{% set parRayon = ventilations|filter(v => v.type.value == 'rayon') %}
+{% set totalHt = 0 %}
+{% set totalTva = 0 %}
+{% set totalTtc = 0 %}
+{% for ventilation in parTaux %}
+    {% set totalHt = totalHt + ventilation.montantHt %}
+    {% set totalTva = totalTva + ventilation.montantTva %}
+    {% set totalTtc = totalTtc + ventilation.montantTtc %}
+{% endfor %}
 
-<h2>Par taux de TVA</h2>
-<table>
-    <thead>
-        <tr>
-            <th>Taux</th>
-            <th>HT</th>
-            <th>TVA</th>
-            <th>TTC</th>
-        </tr>
-    </thead>
-    <tbody>
-    {% for ventilation in ventilations|filter(v => v.type.value == 'taux') %}
-        <tr>
-            <td>{{ ventilation.libelle }}</td>
-            <td>{{ (ventilation.montantHt / 100)|number_format(2, ',', ' ') }} €</td>
-            <td>{{ (ventilation.montantTva / 100)|number_format(2, ',', ' ') }} €</td>
-            <td>{{ (ventilation.montantTtc / 100)|number_format(2, ',', ' ') }} €</td>
-        </tr>
-    {% else %}
-        <tr>
-            <td colspan="4">Aucune vente</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
+<a class="lien-retour" href="{{ retour[0] }}">← {{ retour[1] }}</a>
 
-<h2>Par rayon</h2>
-<table>
-    <thead>
-        <tr>
-            <th>Rayon</th>
-            <th>TTC</th>
-        </tr>
-    </thead>
-    <tbody>
-    {% for ventilation in ventilations|filter(v => v.type.value == 'rayon') %}
-        <tr>
-            <td>{{ ventilation.libelle }}</td>
-            <td>{{ (ventilation.montantTtc / 100)|number_format(2, ',', ' ') }} €</td>
-        </tr>
-    {% else %}
-        <tr>
-            <td colspan="2">Aucune vente</td>
-        </tr>
-    {% endfor %}
-    </tbody>
-</table>
+<div class="entete-page">
+    <div>
+        <h1>{{ journee.boutique.nom }} · {{ journee.date|date('d/m/Y') }}</h1>
+        <p class="sous-titre">Clôturée par {{ journee.clotureePar.nom }} à {{ journee.clotureeLe|date('H\\hi') }} · montants figés</p>
+    </div>
+    <div class="total-grand">
+        <p class="total-grand-libelle">Total TTC</p>
+        <p class="total-grand-valeur">{{ (journee.totalTtc / 100)|number_format(2, ',', ' ') }} €</p>
+    </div>
+</div>
+
+<div class="grille-ventilation">
+    <section class="carte">
+        <div class="carte-entete">
+            <h2 class="carte-titre">Ventilation par taux de TVA</h2>
+        </div>
+        <div class="tableau-conteneur">
+            <table class="tableau">
+                <thead>
+                    <tr>
+                        <th>Taux</th>
+                        <th class="montant">Base HT</th>
+                        <th class="montant">TVA</th>
+                        <th class="montant">TTC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for ventilation in parTaux %}
+                    <tr>
+                        <td>{{ ventilation.libelle }}</td>
+                        <td class="montant">{{ (ventilation.montantHt / 100)|number_format(2, ',', ' ') }} €</td>
+                        <td class="montant">{{ (ventilation.montantTva / 100)|number_format(2, ',', ' ') }} €</td>
+                        <td class="montant">{{ (ventilation.montantTtc / 100)|number_format(2, ',', ' ') }} €</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="4" class="vide">Aucune vente</td>
+                    </tr>
+                {% endfor %}
+                {% if parTaux is not empty %}
+                    <tr class="ligne-total">
+                        <td>Total</td>
+                        <td class="montant">{{ (totalHt / 100)|number_format(2, ',', ' ') }} €</td>
+                        <td class="montant">{{ (totalTva / 100)|number_format(2, ',', ' ') }} €</td>
+                        <td class="montant">{{ (totalTtc / 100)|number_format(2, ',', ' ') }} €</td>
+                    </tr>
+                {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="carte">
+        <div class="carte-entete">
+            <h2 class="carte-titre">Ventilation par rayon</h2>
+        </div>
+        <div class="tableau-conteneur">
+            <table class="tableau">
+                <thead>
+                    <tr>
+                        <th>Rayon</th>
+                        <th class="montant">TTC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for ventilation in parRayon %}
+                    <tr>
+                        <td>{{ ventilation.libelle }}</td>
+                        <td class="montant">{{ (ventilation.montantTtc / 100)|number_format(2, ',', ' ') }} €</td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="2" class="vide">Aucune vente</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

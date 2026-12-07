@@ -10,43 +10,46 @@
 {% block title %}Utilisateurs - Kotak{% endblock %}
 
 {% block body %}
-    <h1>Utilisateurs</h1>
+    <div class="entete-page">
+        <div>
+            <h1>Utilisateurs</h1>
+            <p class="sous-titre">Personnel de l'organisation ; un utilisateur inactif ne peut plus se connecter.</p>
+        </div>
+        <div class="entete-actions">
+            <a class="bouton bouton-principal" href="{{ path('app_utilisateur_new') }}">Nouvel utilisateur</a>
+        </div>
+    </div>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Nom</th>
-                <th>Courriel</th>
-                <th>Rôle</th>
-                <th>Boutique</th>
-                <th>Actif</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for utilisateur in utilisateurs %}
-            <tr>
-                <td>{{ utilisateur.nom }}</td>
-                <td>{{ utilisateur.email }}</td>
-                <td>
-                    {% for role in utilisateur.roles|filter(r => r != 'ROLE_USER') %}
-                        {{ libellesRoles[role] ?? role }}
-                    {% endfor %}
-                </td>
-                <td>{{ utilisateur.boutique ? utilisateur.boutique.nom : '' }}</td>
-                <td>{{ utilisateur.actif ? 'Oui' : 'Non' }}</td>
-                <td>
-                    <a href="{{ path('app_utilisateur_show', {id: utilisateur.id}) }}">Voir</a>
-                    <a href="{{ path('app_utilisateur_edit', {id: utilisateur.id}) }}">Modifier</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="6">Aucun utilisateur</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-
-    <a href="{{ path('app_utilisateur_new') }}">Nouvel utilisateur</a>
+    <section class="carte">
+        <div class="tableau-conteneur">
+            <table class="tableau">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Courriel</th>
+                        <th>Rôle</th>
+                        <th>Boutique</th>
+                        <th>État</th>
+                        <th class="actions"><span class="masque">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for utilisateur in utilisateurs %}
+                    <tr>
+                        <td><a href="{{ path('app_utilisateur_show', {id: utilisateur.id}) }}">{{ utilisateur.nom }}</a></td>
+                        <td>{{ utilisateur.email }}</td>
+                        <td>{{ utilisateur.roles|filter(r => r != 'ROLE_USER')|map(r => libellesRoles[r] ?? r)|join(', ') }}</td>
+                        <td>{{ utilisateur.boutique ? utilisateur.boutique.nom : '-' }}</td>
+                        <td>{{ include('_etat_actif.html.twig', {actif: utilisateur.actif}) }}</td>
+                        <td class="actions"><a class="lien-action" href="{{ path('app_utilisateur_edit', {id: utilisateur.id}) }}">Modifier</a></td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="vide">Aucun utilisateur</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 {% endblock %}

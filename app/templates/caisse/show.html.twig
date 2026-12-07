@@ -3,11 +3,29 @@
 {% block title %}{{ caisse.libelle }} - Kotak{% endblock %}
 
 {% block body %}
-    <h1>{{ caisse.libelle }}</h1>
+    <a class="lien-retour" href="{{ path('app_caisse_index') }}">← Retour à la liste</a>
 
-    <p>Boutique : {{ caisse.boutique.nom }}</p>
-    <p>Active : {{ caisse.actif ? 'Oui' : 'Non' }}</p>
+    <div class="entete-page">
+        <div>
+            <div class="entete-titre">
+                <h1>{{ caisse.libelle }}</h1>
+                {{ include('_etat_actif.html.twig', {actif: caisse.actif}) }}
+            </div>
+            <p class="sous-titre">{{ caisse.boutique.nom }}</p>
+        </div>
+        <div class="entete-actions">
+            <a class="bouton bouton-secondaire" href="{{ path('app_caisse_edit', {id: caisse.id}) }}">Modifier</a>
+        </div>
+    </div>
 
-    <a href="{{ path('app_caisse_index') }}">Retour à la liste</a>
-    <a href="{{ path('app_caisse_edit', {id: caisse.id}) }}">Modifier</a>
+    <section class="carte carte-formulaire">
+        <div class="carte-corps">
+            <dl class="fiche">
+                <dt>Boutique</dt>
+                <dd>{{ caisse.boutique.nom }}</dd>
+                <dt>État</dt>
+                <dd>{{ caisse.actif ? 'Active : elle peut être ouverte' : 'Inactive : elle ne peut plus être ouverte' }}</dd>
+            </dl>
+        </div>
+    </section>
 {% endblock %}

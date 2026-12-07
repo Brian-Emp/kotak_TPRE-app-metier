@@ -10,17 +10,29 @@
 {% block title %}{{ utilisateur.nom }} - Kotak{% endblock %}
 
 {% block body %}
-    <h1>{{ utilisateur.nom }}</h1>
+    <a class="lien-retour" href="{{ path('app_utilisateur_index') }}">← Retour à la liste</a>
 
-    <p>Courriel : {{ utilisateur.email }}</p>
-    <p>Rôle :
-        {% for role in utilisateur.roles|filter(r => r != 'ROLE_USER') %}
-            {{ libellesRoles[role] ?? role }}
-        {% endfor %}
-    </p>
-    <p>Boutique : {{ utilisateur.boutique ? utilisateur.boutique.nom : 'Aucune' }}</p>
-    <p>Actif : {{ utilisateur.actif ? 'Oui' : 'Non' }}</p>
+    <div class="entete-page">
+        <div>
+            <div class="entete-titre">
+                <h1>{{ utilisateur.nom }}</h1>
+                {{ include('_etat_actif.html.twig', {actif: utilisateur.actif}) }}
+            </div>
+            <p class="sous-titre">{{ utilisateur.roles|filter(r => r != 'ROLE_USER')|map(r => libellesRoles[r] ?? r)|join(', ') }}</p>
+        </div>
+        <div class="entete-actions">
+            <a class="bouton bouton-secondaire" href="{{ path('app_utilisateur_edit', {id: utilisateur.id}) }}">Modifier</a>
+        </div>
+    </div>
 
-    <a href="{{ path('app_utilisateur_index') }}">Retour à la liste</a>
-    <a href="{{ path('app_utilisateur_edit', {id: utilisateur.id}) }}">Modifier</a>
+    <section class="carte carte-formulaire">
+        <div class="carte-corps">
+            <dl class="fiche">
+                <dt>Courriel</dt>
+                <dd>{{ utilisateur.email }}</dd>
+                <dt>Boutique</dt>
+                <dd>{{ utilisateur.boutique ? utilisateur.boutique.nom : 'Aucune (toute l\'organisation)' }}</dd>
+            </dl>
+        </div>
+    </section>
 {% endblock %}
