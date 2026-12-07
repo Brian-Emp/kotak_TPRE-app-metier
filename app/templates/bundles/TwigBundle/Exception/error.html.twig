@@ -1,0 +1,7 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Erreur - Kotak{% endblock %}
+
+{% block page %}
+    {{ include('@Twig/Exception/_erreur.html.twig', {titre: 'Une erreur est survenue', texte: 'La demande n\'a pas pu aboutir. Réessayez dans un instant.'}) }}
+{% endblock %}

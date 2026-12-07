@@ -1,0 +1,9 @@
+{# page d'erreur simple ; variables : titre, texte. Aucun détail technique : la même page quel que soit le cas (T-15) #}
+<main class="page-centree">
+    <div class="carte-centree">
+        <p class="marque">Kotak</p>
+        <h1 class="carte-titre">{{ titre }}</h1>
+        <p class="sous-titre">{{ texte }}</p>
+        <a class="bouton bouton-principal bouton-large" href="{{ path('app_accueil') }}">Retour à l'accueil</a>
+    </div>
+</main>

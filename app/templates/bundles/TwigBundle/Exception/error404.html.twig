@@ -1,0 +1,7 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Page introuvable - Kotak{% endblock %}
+
+{% block page %}
+    {{ include('@Twig/Exception/_erreur.html.twig', {titre: 'Page introuvable', texte: 'Cette page n\'existe pas ou n\'est plus disponible.'}) }}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Accès refusé - Kotak{% endblock %}
+
+{% block page %}
+    {{ include('@Twig/Exception/_erreur.html.twig', {titre: 'Accès refusé', texte: 'Votre compte ne permet pas d\'ouvrir cette page.'}) }}
+{% endblock %}
