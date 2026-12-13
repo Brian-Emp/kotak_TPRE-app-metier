@@ -1,4 +1,4 @@
 <?php
 
-// tests unitaires seulement : pas de noyau Symfony, donc aucun fichier .env à charger
+// aucun fichier .env à charger : les variables viennent du conteneur php (disable_dotenv)
 require dirname(__DIR__).'/vendor/autoload.php';
