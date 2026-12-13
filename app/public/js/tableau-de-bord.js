@@ -15,7 +15,8 @@ function ecrire(id, texte) {
 }
 
 function mettreAJour(url) {
-    fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+    // X-Requested-With : sans session, Symfony ne retient pas cette adresse comme page de retour après la connexion
+    fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
         .then(function (reponse) {
             if (!reponse.ok) {
                 throw new Error('Réponse ' + reponse.status);
