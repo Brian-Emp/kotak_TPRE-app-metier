@@ -2,10 +2,12 @@
 
 namespace App\Entity;
 
+use App\Enum\EtatOrganisation;
 use App\Repository\UtilisateurRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Uid\Uuid;
@@ -13,7 +15,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity(repositoryClass: UtilisateurRepository::class)]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
 #[UniqueEntity('email', message: 'Ce courriel est déjà utilisé.')]
-class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
+class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
@@ -105,6 +107,23 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         $data["\0" . self::class . "\0password"] = hash('crc32c', $this->password);
 
         return $data;
+    }
+
+    // appelée à chaque requête : $this est l'utilisateur gardé en session, $utilisateur celui relu en base
+    // un compte désactivé ou une organisation suspendue est déconnecté tout de suite
+    public function isEqualTo(UserInterface $utilisateur): bool
+    {
+        if (!$utilisateur instanceof self || !$utilisateur->isActif()) {
+            return false;
+        }
+        if ($utilisateur->getOrganisation() !== null && $utilisateur->getOrganisation()->getEtat() !== EtatOrganisation::Active) {
+            return false;
+        }
+
+        // mêmes contrôles que Symfony sans cette méthode ; en session, le mot de passe est réduit à son condensé CRC32C
+        return $this->getUserIdentifier() === $utilisateur->getUserIdentifier()
+            && in_array($this->password, [$utilisateur->getPassword(), hash('crc32c', (string) $utilisateur->getPassword())], true)
+            && $this->getRoles() == $utilisateur->getRoles();
     }
 
     #[\Deprecated]
