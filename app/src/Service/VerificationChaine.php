@@ -65,11 +65,12 @@ class VerificationChaine
     }
 
     // ventes de la caisse par numéro croissant, chacune avec son condensé recalculé sur les valeurs brutes
+    // la lecture s'arrête au dernier numéro relevé au départ : une vente arrivée pendant le contrôle n'est pas lue à moitié
     private function ventes(Caisse $caisse): \Generator
     {
         $dernier = $this->venteRepository->dernierNumero($caisse);
         for ($du = 1; $du <= $dernier; $du += self::TRANCHE) {
-            foreach ($this->venteRepository->findTrancheBrute($caisse, $du, $du + self::TRANCHE - 1) as $vente) {
+            foreach ($this->venteRepository->findTrancheBrute($caisse, $du, min($du + self::TRANCHE - 1, $dernier)) as $vente) {
                 $vente['recalcule'] = $this->chainage->condenseDesChampsVente(
                     $vente['condensePrecedent'],
                     $vente['numero'],
@@ -93,7 +94,7 @@ class VerificationChaine
     {
         $dernier = $this->mouvementCaisseRepository->dernierNumero($caisse);
         for ($du = 1; $du <= $dernier; $du += self::TRANCHE) {
-            foreach ($this->mouvementCaisseRepository->findTrancheBrute($caisse, $du, $du + self::TRANCHE - 1) as $mouvement) {
+            foreach ($this->mouvementCaisseRepository->findTrancheBrute($caisse, $du, min($du + self::TRANCHE - 1, $dernier)) as $mouvement) {
                 $mouvement['recalcule'] = $this->chainage->condenseDesChampsMouvement(
                     $mouvement['condensePrecedent'],
                     $mouvement['numero'],
@@ -113,7 +114,7 @@ class VerificationChaine
      * @param iterable<array> $ecritures valeurs brutes par numéro croissant, avec le condensé recalculé
      * @param array $ancrages lignes [numero, condense, date]
      */
-    private function verifierChaine(string $caisse, ChaineJournal $chaine, iterable $ecritures, array $ancrages): void
+    private function verifierChaine(string $libelleCaisse, ChaineJournal $chaine, iterable $ecritures, array $ancrages): void
     {
         $ancragesParNumero = [];
         foreach ($ancrages as $ancrage) {
@@ -132,18 +133,18 @@ class VerificationChaine
                 $detail = $numero - $numeroAttendu === 1
                     ? sprintf('le numéro %d est absent avant cette écriture', $numeroAttendu)
                     : sprintf('les numéros %d à %d sont absents avant cette écriture', $numeroAttendu, $numero - 1);
-                $this->signaler(self::MANQUANTE, $caisse, $chaine, $numero, $ecriture, $detail);
+                $this->signaler(self::MANQUANTE, $libelleCaisse, $chaine, $numero, $ecriture, $detail);
             } elseif ($ecriture['condensePrecedent'] !== $condensePrecedent) {
-                $this->signaler(self::MAILLON_ROMPU, $caisse, $chaine, $numero, $ecriture, 'le condensé précédent ne correspond pas à l\'écriture précédente');
+                $this->signaler(self::MAILLON_ROMPU, $libelleCaisse, $chaine, $numero, $ecriture, 'le condensé précédent ne correspond pas à l\'écriture précédente');
             }
 
             if ($ecriture['recalcule'] !== $ecriture['condense']) {
-                $this->signaler(self::CONTENU_MODIFIE, $caisse, $chaine, $numero, $ecriture, 'le condensé recalculé diffère du condensé enregistré');
+                $this->signaler(self::CONTENU_MODIFIE, $libelleCaisse, $chaine, $numero, $ecriture, 'le condensé recalculé diffère du condensé enregistré');
             }
 
             foreach ($ancragesParNumero[$numero] ?? [] as $ancrage) {
                 if ($ancrage['condense'] !== $ecriture['condense']) {
-                    $this->signaler(self::FIN_DIFFERENTE, $caisse, $chaine, $numero, $ecriture, sprintf('le condensé diffère de celui relevé à la clôture du %s', $ancrage['date']->format('d/m/Y')));
+                    $this->signaler(self::FIN_DIFFERENTE, $libelleCaisse, $chaine, $numero, $ecriture, sprintf('le condensé diffère de celui relevé à la clôture du %s', $ancrage['date']->format('d/m/Y')));
                 }
             }
             unset($ancragesParNumero[$numero]);
@@ -155,16 +156,16 @@ class VerificationChaine
         // ancrages dont l'écriture n'a pas été rencontrée : elle a disparu depuis la clôture
         foreach ($ancragesParNumero as $numero => $liste) {
             foreach ($liste as $ancrage) {
-                $this->signaler(self::FIN_DIFFERENTE, $caisse, $chaine, $numero, null, sprintf('l\'écriture relevée à la clôture du %s n\'existe plus', $ancrage['date']->format('d/m/Y')));
+                $this->signaler(self::FIN_DIFFERENTE, $libelleCaisse, $chaine, $numero, null, sprintf('l\'écriture relevée à la clôture du %s n\'existe plus', $ancrage['date']->format('d/m/Y')));
             }
         }
     }
 
-    private function signaler(string $type, string $caisse, ChaineJournal $chaine, int $numero, ?array $ecriture, string $detail): void
+    private function signaler(string $type, string $libelleCaisse, ChaineJournal $chaine, int $numero, ?array $ecriture, string $detail): void
     {
         $this->anomalies[] = [
             'type' => $type,
-            'caisse' => $caisse,
+            'caisse' => $libelleCaisse,
             'chaine' => $chaine->value,
             'numero' => $numero,
             'id' => $ecriture['id'] ?? null,
