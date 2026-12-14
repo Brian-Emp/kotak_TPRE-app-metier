@@ -38,7 +38,7 @@
                     {% for session in sessions %}
                         <tr>
                             <td>{{ session.caisse.libelle }}</td>
-                            <td>{{ session.utilisateur.nom }} · depuis {{ session.ouverteLe|date('H\\hi') }}</td>
+                            <td>{{ session.utilisateur.nom }} · ouverte à {{ session.ouverteLe|date('H\\hi') }}</td>
                             <td><span class="etiquette etat-{{ session.etat.value }}">{{ libellesEtats[session.etat.value] }}</span></td>
                         </tr>
                     {% else %}
