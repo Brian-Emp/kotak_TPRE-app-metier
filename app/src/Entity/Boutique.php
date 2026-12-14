@@ -23,7 +23,7 @@ class Boutique
     private ?string $adresse = null;
 
     #[ORM\Column]
-    private ?int $seuilEcart = null;
+    private ?int $seuilEcart = 500;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]

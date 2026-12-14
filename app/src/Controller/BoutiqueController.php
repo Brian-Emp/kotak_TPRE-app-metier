@@ -27,6 +27,28 @@ final class BoutiqueController extends AbstractController
         ]);
     }
 
+    #[Route('/nouveau', name: 'app_boutique_new', methods: ['GET', 'POST'])]
+    public function new(Request $request, EntityManagerInterface $entityManager, #[CurrentUser] Utilisateur $utilisateur): Response
+    {
+        $boutique = new Boutique();
+        $form = $this->createForm(BoutiqueType::class, $boutique);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            // l'organisation est celle de la gérante connectée, jamais une valeur du formulaire
+            $boutique->setOrganisation($utilisateur->getOrganisation());
+            $entityManager->persist($boutique);
+            $entityManager->flush();
+
+            return $this->redirectToRoute('app_boutique_index', [], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('boutique/new.html.twig', [
+            'boutique' => $boutique,
+            'form' => $form,
+        ]);
+    }
+
     #[Route('/{id}', name: 'app_boutique_show', methods: ['GET'])]
     public function show(Boutique $boutique): Response
     {
