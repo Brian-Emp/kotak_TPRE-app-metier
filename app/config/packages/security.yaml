@@ -38,6 +38,8 @@ security:
         - { path: ^/logout, roles: PUBLIC_ACCESS }
         # API de la caisse externe : pas de connexion web, contrôle par jeton dans ApiController
         - { path: ^/api, roles: PUBLIC_ACCESS }
+        # état de santé, appelé par la supervision
+        - { path: ^/sante, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:
