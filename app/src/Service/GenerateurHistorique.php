@@ -223,7 +223,7 @@ class GenerateurHistorique
         $personnel = $this->hasard->shuffleArray($boutique['personnel']);
         foreach ($boutique['caisses'] as $rang => $caisse) {
             $titulaire = $personnel[$rang % count($personnel)];
-            $ouverture = $jour->setTime(6, 50)->modify('+' . $this->hasard->getInt(0, 1200) . ' seconds');
+            $ouverture = $jour->setTime(6, 30)->modify('+' . $this->hasard->getInt(0, 1200) . ' seconds');
             $session = $this->uuid($ouverture);
 
             $especes = $this->genererVentes($boutique, $jour, $caisse, $session, $ventes, $lignes);
@@ -232,7 +232,9 @@ class GenerateurHistorique
             $comptage = $this->genererComptage($boutique, $jour, $session, $titulaire, self::FOND + $especes[24 * 3600] + $soldeMouvements);
             $comptages[] = $comptage;
 
-            $sessions[] = [$session, $this->texte($ouverture), self::FOND, 'cloturee', $this->texte($jour->setTime(19, 10, $this->hasard->getInt(0, 59))), $caisse, $titulaire['id'], $journee];
+            // une session justifiée est clôturée au moment de la justification, comme dans l'application
+            $clotureeLe = $comptage[6] ?? $this->texte($jour->setTime(19, 10, $this->hasard->getInt(0, 59)));
+            $sessions[] = [$session, $this->texte($ouverture), self::FOND, 'cloturee', $clotureeLe, $caisse, $titulaire['id'], $journee];
         }
 
         $this->inserer('session_caisse', ['id', 'ouverte_le', 'fond_initial', 'etat', 'cloturee_le', 'caisse_id', 'utilisateur_id', 'journee_id'], $sessions);
@@ -268,7 +270,8 @@ class GenerateurHistorique
 
         $secondes = [];
         for ($i = 0; $i < $nombre; $i++) {
-            $secondes[] = 7 * 3600 + $this->hasard->getInt(0, 12 * 3600 - 1);
+            // dernière vente à 18h55 : une annulation, jusqu'à deux minutes après, reste avant le comptage de 19h00
+            $secondes[] = 7 * 3600 + $this->hasard->getInt(0, 11 * 3600 + 55 * 60);
         }
         sort($secondes);
 
@@ -432,7 +435,7 @@ class GenerateurHistorique
         $justifieLe = null;
         if (abs($ecart) > 500) {
             $motif = self::MOTIFS_JUSTIFICATION[$this->hasard->getInt(0, count(self::MOTIFS_JUSTIFICATION) - 1)];
-            $justifieLe = $this->texte($jour->setTime(19, 20, $this->hasard->getInt(0, 59)));
+            $justifieLe = $this->texte($jour->setTime(19, 8, $this->hasard->getInt(0, 59)));
         } else {
             $justifiePar = null;
         }
