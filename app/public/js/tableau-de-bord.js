@@ -1,6 +1,6 @@
 // Tableau de bord : toutes les 30 secondes, relit les données en JSON et met la page à jour.
 // Sans JavaScript, la page affiche les valeurs du moment où elle a été chargée.
-// Totaux, montants formatés et présentation des états viennent du serveur : le script ne calcule rien.
+// Totaux et montants formatés viennent du serveur : le script ne calcule rien.
 
 var LIBELLES_ETATS = { libre: 'Libre', ouverte: 'Ouverte', comptee: 'Comptée', bloquee: 'Bloquée' };
 

@@ -68,8 +68,13 @@ final class TableauDeBordController extends AbstractController
         $hier = $aujourdhui->modify('-1 day');
 
         // sessions non clôturées, une par caisse ; si une caisse en a plusieurs, l'ouverte l'emporte
+        // les sessions bloquées sont toutes comptées, même celles d'une caisse reprise par quelqu'un d'autre
         $sessionsParCaisse = [];
+        $sessionsBloquees = 0;
         foreach ($this->sessionCaisseRepository->findNonClotureesParOrganisation($organisation) as $session) {
+            if ($session->getEtat() === EtatSession::Bloquee) {
+                $sessionsBloquees++;
+            }
             $caisse = (string) $session->getCaisse()->getId();
             if (!isset($sessionsParCaisse[$caisse]) || $session->getEtat() === EtatSession::Ouverte) {
                 $sessionsParCaisse[$caisse] = $session;
@@ -98,33 +103,30 @@ final class TableauDeBordController extends AbstractController
             $journeesDeLaVeille[(string) $journee->getBoutique()->getId()] = $journee;
         }
 
-        // montants en centimes (entiers) à côté de leur texte affiché ; les totaux sont calculés ici, jamais dans la page
-        $sessionsBloquees = 0;
+        // chaque montant est donné en centimes (entier) et en texte ; les totaux sont calculés ici, jamais dans la page
         $caissesParBoutique = [];
-        foreach ($this->caisseRepository->findPourOuverture($organisation, null, false) as $caisse) {
+        foreach ($this->caisseRepository->findByOrganisation($organisation) as $caisse) {
             $session = $sessionsParCaisse[(string) $caisse->getId()] ?? null;
+            // une caisse désactivée reste affichée tant qu'elle a une session à terminer
+            if (!$caisse->isActif() && $session === null) {
+                continue;
+            }
             $theorique = null;
             $total = null;
 
             if ($session === null) {
-                $etat = 'libre';
                 $etatCode = 'libre';
                 $tenue = '-';
             } else {
                 $idSession = (string) $session->getId();
                 $total = $totauxParSession[$idSession] ?? 0;
                 $etatCode = $session->getEtat()->value;
-                [$etat, $tenue] = match ($session->getEtat()) {
-                    EtatSession::Ouverte => [
-                        sprintf('ouverte par %s depuis %s', $session->getUtilisateur()->getNom(), $session->getOuverteLe()->format('H\\hi')),
-                        sprintf('%s · depuis %s', $session->getUtilisateur()->getNom(), $session->getOuverteLe()->format('H\\hi')),
-                    ],
-                    EtatSession::Comptee => ['comptée', 'Comptage déclaré, clôture à faire'],
-                    default => ['bloquée', 'Écart à justifier'],
+                $nom = $session->getUtilisateur()->getNom();
+                $tenue = match ($session->getEtat()) {
+                    EtatSession::Ouverte => sprintf('%s · depuis %s', $nom, $session->getOuverteLe()->format('H\\hi')),
+                    EtatSession::Comptee => sprintf('%s · clôture à faire', $nom),
+                    default => sprintf('%s · écart à justifier', $nom),
                 };
-                if ($session->getEtat() === EtatSession::Bloquee) {
-                    $sessionsBloquees++;
-                }
 
                 // même calcul que CalculTheorique : fond + espèces encaissées + appoints - prélèvements
                 if ($session->getEtat() === EtatSession::Ouverte) {
@@ -135,7 +137,6 @@ final class TableauDeBordController extends AbstractController
             $caissesParBoutique[(string) $caisse->getBoutique()->getId()][] = [
                 'id' => (string) $caisse->getId(),
                 'libelle' => $caisse->getLibelle(),
-                'etat' => $etat,
                 'etatCode' => $etatCode,
                 'tenue' => $tenue,
                 'theorique' => $theorique === null ? null : $this->euros($theorique),
@@ -182,7 +183,6 @@ final class TableauDeBordController extends AbstractController
         $maintenant = new \DateTimeImmutable();
 
         return [
-            'miseAJour' => $maintenant->format('H:i:s'),
             'miseAJourTexte' => $maintenant->format('H\\hi'),
             'totaux' => [
                 'jourCentimes' => $totalDuJour,
