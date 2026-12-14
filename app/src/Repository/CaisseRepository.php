@@ -45,7 +45,7 @@ class CaisseRepository extends ServiceEntityRepository
             ->addOrderBy('c.libelle');
 
         if ($libresSeulement) {
-            $qb->leftJoin(SessionCaisse::class, 's', 'WITH', 's.caisse = c AND s.etat = :ouverte')
+            $qb->leftJoin(SessionCaisse::class, 's', 'ON', 's.caisse = c AND s.etat = :ouverte')
                 ->andWhere('s.id IS NULL')
                 ->setParameter('ouverte', EtatSession::Ouverte);
         }
