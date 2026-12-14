@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Utilisateur;
 use App\Form\UtilisateurType;
+use App\Repository\SessionCaisseRepository;
 use App\Repository\UtilisateurRepository;
 use App\Security\Voter\OrganisationVoter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -69,7 +70,7 @@ final class UtilisateurController extends AbstractController
     }
 
     #[Route('/{id}/modifier', name: 'app_utilisateur_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Utilisateur $utilisateur, EntityManagerInterface $entityManager, UserPasswordHasherInterface $passwordHasher, #[CurrentUser] Utilisateur $utilisateurConnecte): Response
+    public function edit(Request $request, Utilisateur $utilisateur, EntityManagerInterface $entityManager, UserPasswordHasherInterface $passwordHasher, SessionCaisseRepository $sessionCaisseRepository, #[CurrentUser] Utilisateur $utilisateurConnecte): Response
     {
         $this->denyAccessUnlessGranted(OrganisationVoter::ACCES, $utilisateur);
         $form = $this->createForm(UtilisateurType::class, $utilisateur, [
@@ -78,12 +79,25 @@ final class UtilisateurController extends AbstractController
 
         // rôle actuel, sans ROLE_USER ajouté automatiquement
         $roles = array_values(array_diff($utilisateur->getRoles(), ['ROLE_USER']));
-        $form->get('role')->setData($roles[0] ?? null);
+        $roleAvant = $roles[0] ?? null;
+        $boutiqueAvant = $utilisateur->getBoutique();
+        $form->get('role')->setData($roleAvant);
 
         $form->handleRequest($request);
 
         if ($form->isSubmitted()) {
             $this->verifierBoutique($form);
+            $role = $form->get('role')->getData();
+
+            // une session non clôturée bloquerait la journée si son titulaire ne pouvait plus la clôturer
+            $session = $sessionCaisseRepository->findNonClotureeParUtilisateur($utilisateur);
+            if ($session !== null && (!$utilisateur->isActif() || $role !== $roleAvant || $utilisateur->getBoutique() !== $boutiqueAvant)) {
+                $form->addError(new FormError(sprintf('%s a une session non clôturée sur %s : elle doit d\'abord être clôturée.', $utilisateur->getNom(), $session->getCaisse()->getLibelle())));
+            }
+
+            if ($utilisateur === $utilisateurConnecte && ($role !== 'ROLE_GERANTE' || !$utilisateur->isActif())) {
+                $form->addError(new FormError('Vous ne pouvez ni changer votre propre rôle ni désactiver votre propre compte.'));
+            }
         }
 
         if ($form->isSubmitted() && $form->isValid()) {
