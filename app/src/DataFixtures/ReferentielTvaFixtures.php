@@ -2,12 +2,12 @@
 
 namespace App\DataFixtures;
 
-use Doctrine\Bundle\FixturesBundle\Fixture;
-use Doctrine\Persistence\ObjectManager;
-use App\Entity\TauxTva;
 use App\Entity\CategorieFiscale;
 use App\Entity\RegleTaux;
+use App\Entity\TauxTva;
 use App\Enum\ModeConsommation;
+use Doctrine\Bundle\FixturesBundle\Fixture;
+use Doctrine\Persistence\ObjectManager;
 
 class ReferentielTvaFixtures extends Fixture
 {

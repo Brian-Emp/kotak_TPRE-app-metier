@@ -5,15 +5,15 @@ namespace App\Form;
 use App\Entity\Boutique;
 use App\Entity\Organisation;
 use App\Entity\Rayon;
+use App\Repository\BoutiqueRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Length;
-use App\Repository\BoutiqueRepository;
-use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 class RayonType extends AbstractType
 {

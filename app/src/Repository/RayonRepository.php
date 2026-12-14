@@ -2,8 +2,8 @@
 
 namespace App\Repository;
 
-use App\Entity\Rayon;
 use App\Entity\Organisation;
+use App\Entity\Rayon;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;

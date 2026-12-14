@@ -2,16 +2,16 @@
 
 namespace App\Security\Voter;
 
-use App\Entity\Utilisateur;
-use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Authorization\Voter\Vote;
-use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 use App\Entity\Boutique;
 use App\Entity\Caisse;
 use App\Entity\Journee;
 use App\Entity\Produit;
 use App\Entity\Rayon;
 use App\Entity\SessionCaisse;
+use App\Entity\Utilisateur;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Authorization\Voter\Vote;
+use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 final class OrganisationVoter extends Voter
 {

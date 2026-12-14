@@ -6,6 +6,7 @@ use App\Entity\Rayon;
 use App\Entity\Utilisateur;
 use App\Form\RayonType;
 use App\Repository\RayonRepository;
+use App\Security\Voter\OrganisationVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,7 +14,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use App\Security\Voter\OrganisationVoter;
 
 #[Route('/rayons')]
 #[IsGranted('ROLE_GERANTE')]

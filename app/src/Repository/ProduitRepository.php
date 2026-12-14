@@ -3,8 +3,8 @@
 namespace App\Repository;
 
 use App\Entity\Boutique;
-use App\Entity\Produit;
 use App\Entity\Organisation;
+use App\Entity\Produit;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
