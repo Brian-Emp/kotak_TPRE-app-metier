@@ -84,10 +84,6 @@ a:hover {
     color: var(--texte-secondaire);
 }
 
-.texte-erreur {
-    color: var(--rouge-texte);
-}
-
 .montant,
 .chiffre-valeur,
 .mini-chiffre-valeur,
@@ -620,7 +616,6 @@ a:hover {
     gap: 6px;
 }
 
-.champ-large,
 .formulaire-actions,
 .formulaire-erreurs {
     grid-column: 1 / -1;
@@ -797,18 +792,6 @@ a:hover {
 
 .ecart-nul {
     color: var(--vert-texte);
-}
-
-.bandeau-ecart {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-}
-
-.bandeau-ecart .ecart {
-    font-size: 22px;
 }
 
 /* Contrôle d'intégrité */
