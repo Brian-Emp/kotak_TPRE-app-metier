@@ -9,5 +9,5 @@ PATH=/usr/local/bin:/usr/bin:/bin
 # test de restauration de la dernière sauvegarde chaque dimanche à 20h30
 30 20 * * 0 brian /home/brian/kotak/scripts/test-restauration.sh >> /srv/kotak-sauvegardes/cron.log 2>&1
 
-# supervision toutes les 30 minutes de 8h à 21h : adresse /sante et sauvegarde de moins de 48 h (résultat dans sante.log)
+# supervision toutes les 30 minutes de 8h00 à 21h30 : adresse /sante et sauvegarde de moins de 48 h (résultat dans sante.log)
 */30 8-21 * * * brian /home/brian/kotak/scripts/sante.sh > /dev/null 2>> /srv/kotak-sauvegardes/cron.log

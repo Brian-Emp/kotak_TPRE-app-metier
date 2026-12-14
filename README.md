@@ -75,7 +75,7 @@ sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keyc
 
 ## Comptes de démonstration
 
-**Maison Berthier** (identifiant client `BERTHIER`) : boutiques « Maison Berthier Croix-Rousse » et « Maison Berthier Villeurbanne », chacune avec 3 rayons, 20 produits, Caisse 1 et Caisse 2, et un seuil d'écart de 5,00 €. **Boucherie Martin** (`MARTIN`) : une boutique, 1 rayon, 3 produits, Caisse 1 et un seul utilisateur, son gérant. Les rôles sont ceux affichés dans l'application. Le mot de passe de tous les comptes est la valeur de `KOTAK_MOT_DE_PASSE_DEMO` dans `.env` au moment du chargement des données. La connexion se fait par le **Courriel** et est limitée à 5 tentatives par minute et par compte.
+**Maison Berthier** (identifiant client `BERTHIER`) : boutiques « Maison Berthier Croix-Rousse » et « Maison Berthier Villeurbanne », chacune avec 3 rayons, 20 produits, Caisse 1 et Caisse 2, et un seuil d'écart de 5,00 €. **Boucherie Martin** (`MARTIN`) : une boutique, 1 rayon, 3 produits, Caisse 1 et un seul utilisateur, son gérant. Les rôles sont ceux affichés dans l'application. Le mot de passe de tous les comptes est la valeur de `KOTAK_MOT_DE_PASSE_DEMO` dans `.env` au moment du chargement des données. La connexion se fait par le **Courriel** et est limitée à 5 tentatives par minute pour un même courriel depuis une même adresse IP.
 
 | Nom | Rôle | Boutique | Courriel | Arrive sur |
 |---|---|---|---|---|
