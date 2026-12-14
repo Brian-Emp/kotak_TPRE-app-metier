@@ -29,7 +29,7 @@
                     <tr>
                         <td><a href="{{ path('app_caisse_show', {id: caisse.id}) }}">{{ caisse.libelle }}</a></td>
                         <td>{{ caisse.boutique.nom }}</td>
-                        <td>{{ include('_etat_actif.html.twig', {actif: caisse.actif}) }}</td>
+                        <td>{{ include('_etat_actif.html.twig', {actif: caisse.actif, feminin: true}) }}</td>
                         <td class="actions"><a class="lien-action" href="{{ path('app_caisse_edit', {id: caisse.id}) }}">Modifier</a></td>
                     </tr>
                 {% else %}

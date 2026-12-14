@@ -1,2 +1,7 @@
-{# étiquette Actif / Inactif ; variable : actif #}
-{% if actif %}<span class="etiquette etat-actif">Actif</span>{% else %}<span class="etiquette etat-inactif">Inactif</span>{% endif %}
+{# étiquette Actif / Inactif ; variables : actif, feminin (facultative, pour une caisse) #}
+{% if feminin ?? false %}
+    {% set libelle = actif ? 'Active' : 'Inactive' %}
+{% else %}
+    {% set libelle = actif ? 'Actif' : 'Inactif' %}
+{% endif %}
+<span class="etiquette etat-{{ actif ? 'actif' : 'inactif' }}">{{ libelle }}</span>

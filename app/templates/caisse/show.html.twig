@@ -9,7 +9,7 @@
         <div>
             <div class="entete-titre">
                 <h1>{{ caisse.libelle }}</h1>
-                {{ include('_etat_actif.html.twig', {actif: caisse.actif}) }}
+                {{ include('_etat_actif.html.twig', {actif: caisse.actif, feminin: true}) }}
             </div>
             <p class="sous-titre">{{ caisse.boutique.nom }}</p>
         </div>
