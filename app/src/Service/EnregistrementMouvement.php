@@ -28,8 +28,8 @@ class EnregistrementMouvement
             throw new RegleMetierException('Aucune session ouverte sur la caisse ' . $caisse->getLibelle() . '.', 409);
         }
 
-        if ($montant <= 0) {
-            throw new RegleMetierException('Le montant doit être supérieur à zéro.');
+        if ($montant <= 0 || $montant > 1000000) {
+            throw new RegleMetierException('Le montant doit être compris entre 0,01 € et 10 000 €.');
         }
 
         $motif = trim($motif);

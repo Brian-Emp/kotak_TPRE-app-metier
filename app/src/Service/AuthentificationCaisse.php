@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Caisse;
+use App\Enum\EtatOrganisation;
 use App\Exception\RegleMetierException;
 use App\Repository\CaisseRepository;
 
@@ -23,8 +24,9 @@ class AuthentificationCaisse
             }
         }
 
-        if ($caisse === null || !$caisse->isActif()) {
-            throw new RegleMetierException('Jeton d\'API absent ou invalide, ou caisse inactive.', 401);
+        $organisation = $caisse?->getBoutique()->getOrganisation();
+        if ($caisse === null || !$caisse->isActif() || $organisation->getEtat() !== EtatOrganisation::Active) {
+            throw new RegleMetierException('Jeton d\'API absent ou invalide, caisse inactive ou organisation suspendue.', 401);
         }
 
         return $caisse;

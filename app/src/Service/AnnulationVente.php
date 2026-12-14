@@ -27,13 +27,14 @@ class AnnulationVente
     // l'annulation est une nouvelle vente en négatif, la vente d'origine n'est jamais modifiée
     public function annuler(Caisse $caisse, Vente $vente, string $motif): Vente
     {
+        // même réponse qu'une vente inexistante : rien n'indique qu'elle existe ailleurs
+        if ($vente->getSession()->getCaisse()->getBoutique() !== $caisse->getBoutique()) {
+            throw new RegleMetierException('Vente introuvable.', 404);
+        }
+
         $session = $this->sessionCaisseRepository->findOuverteParCaisse($caisse);
         if ($session === null) {
             throw new RegleMetierException('Aucune session ouverte sur la caisse ' . $caisse->getLibelle() . '.', 409);
-        }
-
-        if ($vente->getSession()->getCaisse()->getBoutique() !== $caisse->getBoutique()) {
-            throw new RegleMetierException('Vente introuvable dans cette boutique.', 404);
         }
 
         if ($vente->getType() === TypeVente::Annulation) {

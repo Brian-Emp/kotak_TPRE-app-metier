@@ -48,8 +48,8 @@ class EnregistrementVente
         $details = [];
         $total = 0;
         foreach ($lignes as [$produitId, $quantite]) {
-            if (!is_int($quantite) || $quantite <= 0) {
-                throw new RegleMetierException('La quantité doit être un nombre entier supérieur à zéro.');
+            if (!is_int($quantite) || $quantite <= 0 || $quantite > 1000) {
+                throw new RegleMetierException('La quantité doit être un nombre entier entre 1 et 1000.');
             }
 
             $produit = null;
@@ -72,6 +72,11 @@ class EnregistrementVente
             $montantTtc = $produit->getPrixTtc() * $quantite;
             $details[] = [$produit, $quantite, $taux, $montantTtc, $this->calculTva->montantTva($montantTtc, $taux)];
             $total += $montantTtc;
+        }
+
+        // plafond bien en dessous de la limite des colonnes INT : une erreur de saisie de la caisse est refusée
+        if ($total > 10000000) {
+            throw new RegleMetierException('Le total de la vente ne peut pas dépasser 100 000 €.');
         }
 
         // le verrou sur la caisse fait attendre une seconde vente simultanée : chaque vente prend un rang différent
