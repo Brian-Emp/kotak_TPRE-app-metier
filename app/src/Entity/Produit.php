@@ -23,7 +23,7 @@ class Produit
     private ?int $prixTtc = null;
 
     #[ORM\Column]
-    private ?bool $actif = null;
+    private ?bool $actif = true;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]

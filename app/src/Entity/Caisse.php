@@ -20,7 +20,7 @@ class Caisse
     private ?string $libelle = null;
 
     #[ORM\Column]
-    private ?bool $actif = null;
+    private ?bool $actif = true;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
