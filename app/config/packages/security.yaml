@@ -20,6 +20,10 @@ security:
                 login_path: app_login
                 check_path: app_login
                 enable_csrf: true
+                # après la connexion, toujours « / », qui mène à la rubrique du rôle :
+                # jamais une page mémorisée qu'un autre utilisateur du poste avait demandée
+                default_target_path: app_accueil
+                always_use_default_target_path: true
             # 5 essais par minute pour un même courriel depuis une même adresse
             login_throttling:
                 max_attempts: 5

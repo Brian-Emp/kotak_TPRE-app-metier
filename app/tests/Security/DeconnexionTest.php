@@ -23,12 +23,13 @@ class DeconnexionTest extends WebTestCase
         $this->assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-store'));
     }
 
-    // une session déjà expirée ne doit pas renvoyer sur /logout après la connexion suivante
+    // un ancien lien GET vers /logout, sans jeton, est refusé et n'est pas retenu comme page de retour
     public function testLogoutNeDevientPasLaPageDeRetour(): void
     {
         $client = static::createClient();
-        $this->deconnecter($client, 'same-origin');
+        $client->request('GET', '/logout');
 
+        $this->assertResponseStatusCodeSame(403);
         $this->assertFalse($client->getRequest()->getSession()->has('_security.main.target_path'));
     }
 
