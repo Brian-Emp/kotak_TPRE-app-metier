@@ -24,6 +24,7 @@ class RayonType extends AbstractType
         $builder
             ->add('libelle', TextType::class, [
                 'label' => 'Libellé',
+                'empty_data' => '',
                 'constraints' => [
                     new NotBlank(),
                     new Length(max: 100),

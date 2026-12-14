@@ -33,10 +33,12 @@ class CaisseType extends AbstractType
                 'label' => 'Active',
                 'required' => false,
             ])
+            // une caisse ne change pas de boutique : ses sessions et son journal restent rattachés à la sienne
             ->add('boutique', EntityType::class, [
                 'class' => Boutique::class,
                 'choice_label' => 'nom',
                 'label' => 'Boutique',
+                'disabled' => $builder->getData()?->getId() !== null,
                 'query_builder' => fn(BoutiqueRepository $repository) => $repository->createQueryBuilder('b')
                     ->andWhere('b.organisation = :organisation')
                     ->setParameter('organisation', $options['organisation']->getId(), UuidType::NAME)
