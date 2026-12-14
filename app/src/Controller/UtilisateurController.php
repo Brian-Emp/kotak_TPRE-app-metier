@@ -111,6 +111,12 @@ final class UtilisateurController extends AbstractController
             return $this->redirectToRoute('app_utilisateur_index', [], Response::HTTP_SEE_OTHER);
         }
 
+        // sa propre fiche refusée : l'utilisateur connecté reprend les valeurs de la base,
+        // sinon un courriel saisi mais refusé serait gardé en session et le déconnecterait
+        if ($form->isSubmitted() && $utilisateur === $utilisateurConnecte) {
+            $entityManager->refresh($utilisateur);
+        }
+
         return $this->render('utilisateur/edit.html.twig', [
             'utilisateur' => $utilisateur,
             'form' => $form,
