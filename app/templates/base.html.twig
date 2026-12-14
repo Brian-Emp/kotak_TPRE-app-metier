@@ -88,7 +88,10 @@
                         <div class="menu-pied">
                             <div class="menu-utilisateur">{{ app.user.nom }}</div>
                             <div class="menu-role">{{ libelleRole }} · {{ rattachement }}</div>
-                            <a href="{{ path('app_logout') }}">Se déconnecter</a>
+                            <form method="post" action="{{ path('app_logout') }}">
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                                <button type="submit" class="lien-bouton">Se déconnecter</button>
+                            </form>
                         </div>
                     </nav>
                     <main class="contenu">

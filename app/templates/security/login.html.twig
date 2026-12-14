@@ -13,9 +13,11 @@
             {% endif %}
 
             {% if app.user %}
-                <p class="message message-succes">
-                    Connecté en tant que {{ app.user.userIdentifier }}. <a href="{{ path('app_accueil') }}">Continuer</a> ou <a href="{{ logout_path() }}">se déconnecter</a>.
-                </p>
+                <form class="message message-succes" method="post" action="{{ path('app_logout') }}">
+                    Connecté en tant que {{ app.user.userIdentifier }}. <a href="{{ path('app_accueil') }}">Continuer</a> ou
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                    <button type="submit" class="lien-bouton">se déconnecter</button>.
+                </form>
             {% endif %}
 
             <form method="post">
