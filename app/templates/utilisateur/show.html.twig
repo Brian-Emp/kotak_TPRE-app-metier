@@ -18,7 +18,7 @@
                 <h1>{{ utilisateur.nom }}</h1>
                 {{ include('_etat_actif.html.twig', {actif: utilisateur.actif}) }}
             </div>
-            <p class="sous-titre">{{ utilisateur.roles|filter(r => r != 'ROLE_USER')|map(r => libellesRoles[r] ?? r)|join(', ') }}</p>
+            <p class="sous-titre">{{ utilisateur.roles|filter(r => r != 'ROLE_USER')|map(r => (libellesRoles[r] ?? r))|join(', ') }}</p>
         </div>
         <div class="entete-actions">
             <a class="bouton bouton-secondaire" href="{{ path('app_utilisateur_edit', {id: utilisateur.id}) }}">Modifier</a>

@@ -1,9 +1,9 @@
-{# formulaire en deux colonnes ; variables : form, retour (adresse d'annulation), button_label #}
+{# formulaire en deux colonnes ; variables : form, retour (adresse d'annulation) #}
 {% form_theme form 'form/_kotak.html.twig' %}
 {{ form_start(form, {attr: {class: 'formulaire'}}) }}
     {{ form_widget(form) }}
     <div class="formulaire-actions">
-        <button type="submit" class="bouton bouton-principal">{{ button_label|default('Enregistrer') }}</button>
+        <button type="submit" class="bouton bouton-principal">Enregistrer</button>
         <a class="bouton bouton-secondaire" href="{{ retour }}">Annuler</a>
     </div>
 {{ form_end(form) }}
