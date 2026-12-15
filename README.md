@@ -1,12 +1,12 @@
 # Kotak
 
-Kotak est une application web pour gérer les caisses d'un commerce de bouche qui a plusieurs boutiques.
+Kotak est une application web pour gérer les caisses d'un commerce alimentaire qui a plusieurs boutiques.
 
 Le caissier ouvre sa caisse avec un fond, les ventes arrivent de la caisse du magasin, puis il compte son tiroir le soir. Si l'écart est trop grand, un responsable doit le justifier. Le responsable clôture ensuite la journée.
 
 Les ventes ne peuvent être ni modifiées ni supprimées : une erreur se corrige par une annulation. Kotak n'a pas d'écran pour saisir les ventes. La caisse du magasin les envoie à l'API `/api` avec un jeton, et la commande `app:simuler-caisse` joue le rôle de cette caisse.
 
-Projet transversal B2, EPSI Lyon. En ligne : `https://kotak.koroo.app` (la machine est éteinte la nuit).
+Projet transversal B2, EPSI Lyon. En ligne : `https://kotak.koroo.app` (si VM azure allumée).
 
 **Technologies** : PHP 8.3, Symfony 7.4, MySQL 8.4, Caddy 2.10 pour le HTTPS, Docker Compose.
 
@@ -36,13 +36,7 @@ docker compose exec php composer install
 scripts/reinitialiser-demo.sh --historique
 ```
 
-4. Ouvrir `https://localhost`. Le navigateur prévient que le certificat est inconnu : c'est le certificat local de Caddy. Sur macOS, cette commande le rend fiable :
-
-```bash
-docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ~/Downloads/caddy-racine.crt
-sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ~/Downloads/caddy-racine.crt
-```
-
+4. Ouvrir `https://localhost`. Le navigateur prévient que le certificat est inconnu : c'est le certificat local de Caddy. En production, let's encrypt règle ça.
 ## Comptes de démonstration
 
 Tous les comptes ont le même mot de passe : la valeur de `KOTAK_MOT_DE_PASSE_DEMO` dans `.env`.
